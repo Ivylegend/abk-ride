@@ -9,6 +9,7 @@ import "react-native-reanimated";
 import "./globals.css";
 
 import { useColorScheme } from "@/hooks/use-color-scheme";
+import { QueryProvider } from "@/providers/QueryProvider";
 
 export const unstable_settings = {
   anchor: "(tabs)",
@@ -19,14 +20,10 @@ export default function RootLayout() {
 
   return (
     <ThemeProvider value={colorScheme === "dark" ? DarkTheme : DefaultTheme}>
-      <Stack>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen
-          name="modal"
-          options={{ presentation: "modal", title: "Modal" }}
-        />
-      </Stack>
-      <StatusBar style="auto" />
+      <QueryProvider>
+        <Stack screenOptions={{ headerShown: false }} />
+        <StatusBar style="auto" />
+      </QueryProvider>
     </ThemeProvider>
   );
 }

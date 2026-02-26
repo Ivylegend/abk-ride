@@ -4,7 +4,14 @@ module.exports = {
   content: ["./app/**/*.{js,jsx,ts,tsx}", "./components/**/*.{js,jsx,ts,tsx}"],
   presets: [require("nativewind/preset")],
   theme: {
-    extend: {},
+    extend: {
+      colors: {
+        primary: "#D80606",
+        darkRed: "#AF2020",
+        oliveGreen: "#838B16",
+        mutedGray: "#D9D9D9B2",
+      },
+    },
   },
   plugins: [],
-}
+};
