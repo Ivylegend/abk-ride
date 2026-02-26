@@ -14,13 +14,23 @@ import {
   TouchableWithoutFeedback,
   View,
 } from "react-native";
-import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
+import Animated, {
+  FadeIn,
+  FadeOut,
+  SharedValue,
+  useAnimatedStyle,
+  withSpring,
+} from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Button from "./ui/button";
 
 type DeliveryStep = "INPUT" | "READY" | "SEARCHING" | "FOUND" | "PAYMENT";
 
-const CourierDeliverySheet = () => {
+const CourierDeliverySheet = ({
+  isMapInteracting,
+}: {
+  isMapInteracting?: SharedValue<number>;
+}) => {
   const { userType } = useUserType();
   const isRider = userType === "rider";
   const [isExpanded, setIsExpanded] = useState(false);
@@ -71,6 +81,19 @@ const CourierDeliverySheet = () => {
     else if (!dropoff) setDropoff(name);
     setIsExpanded(false);
   };
+
+  const animatedContainerStyle = useAnimatedStyle(() => {
+    return {
+      transform: [
+        {
+          translateY: withSpring(isMapInteracting?.value ? 150 : 0, {
+            damping: 20,
+            stiffness: 90,
+          }),
+        },
+      ],
+    };
+  });
 
   if (isExpanded) {
     return (
@@ -180,7 +203,10 @@ const CourierDeliverySheet = () => {
       keyboardVerticalOffset={Platform.OS === "ios" ? 0 : 20}
     >
       <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
-        <View className="bg-white rounded-t-[40px] p-8 shadow-2xl">
+        <Animated.View
+          className="bg-white rounded-t-[40px] p-8 shadow-2xl"
+          style={animatedContainerStyle}
+        >
           {/* Title Section */}
           <View className="mb-6">
             {currentStep === "SEARCHING" ? (
@@ -389,7 +415,7 @@ const CourierDeliverySheet = () => {
             </View>
           )}
           {/* <View style={{ height: Math.max(insets.bottom, 20) }} /> */}
-        </View>
+        </Animated.View>
       </TouchableWithoutFeedback>
     </KeyboardAvoidingView>
   );
