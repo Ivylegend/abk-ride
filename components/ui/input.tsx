@@ -20,7 +20,7 @@ const Input = ({ label, error, isPassword, ...props }: InputProps) => {
   return (
     <View className="mb-4 w-full">
       {label && (
-        <Text className="mb-2 text-sm font-heading-semibold text-black">
+        <Text className="mb-2 text-sm font-heading-semibold text-black" style={{ fontFamily: "NunitoSans_700Bold", fontSize: 14 }}>
           {label}
         </Text>
       )}
@@ -32,6 +32,7 @@ const Input = ({ label, error, isPassword, ...props }: InputProps) => {
           placeholderTextColor="#9CA3AF"
           secureTextEntry={isPassword && !showPassword}
           {...props}
+          style={{ fontFamily: "NunitoSans_400Medium", fontSize: 16 }}
         />
         {isPassword && (
           <TouchableOpacity

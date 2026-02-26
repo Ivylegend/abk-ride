@@ -15,7 +15,7 @@ export default function RegisterScreen() {
         <Ionicons name="chevron-back" size={24} color="black" />
       </TouchableOpacity>
 
-      <Text className="mb-8 text-xl font-heading-bold text-gray-900">
+      <Text className="mb-8 text-xl font-heading-bold text-gray-900" style={{ fontFamily: "NunitoSans_700Bold", fontSize: 20 }}>
         Create Account
       </Text>
 
@@ -34,6 +34,7 @@ export default function RegisterScreen() {
         <Button
           title="Continue"
           onPress={() => router.push("/(auth)/verify")}
+          textStyle={{ fontSize: 16, fontFamily: "NunitoSans_700Bold" }}
         />
       </View>
     </Container>

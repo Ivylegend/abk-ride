@@ -5,7 +5,7 @@ export default function Index() {
 
   // If authenticated, go to home; otherwise go to splash
   if (isAuthenticated) {
-    return <Redirect href="/(tabs)" />;
+    return <Redirect href="/(drawer)" />;
   }
 
   return <Redirect href="/splash" />;

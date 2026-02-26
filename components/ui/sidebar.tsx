@@ -1,0 +1,121 @@
+import { useUserType } from "@/store/use-user-type";
+import {
+  FontAwesome5,
+  Ionicons,
+  MaterialCommunityIcons,
+} from "@expo/vector-icons";
+import { DrawerContentComponentProps } from "@react-navigation/drawer";
+import { useRouter } from "expo-router";
+import React from "react";
+import { ScrollView, Text, TouchableOpacity, View } from "react-native";
+import Button from "./button";
+
+const Sidebar = (props: DrawerContentComponentProps) => {
+  const { userType, toggleUserType } = useUserType();
+  const router = useRouter();
+
+  const isRider = userType === "rider";
+
+  const menuItems = isRider
+    ? [
+        { icon: "package-variant-closed", label: "Orders", type: "material" },
+        {
+          icon: "calendar-month-outline",
+          label: "Order History",
+          type: "material",
+        },
+        {
+          icon: "chat-question-outline",
+          label: "Report an Issue",
+          type: "material",
+        },
+        { icon: "settings-outline", label: "Settings", type: "ionicon" },
+      ]
+    : [
+        { icon: "motorcycle", label: "Couriers", type: "font-awesome" },
+        { icon: "calendar-outline", label: "Ride History", type: "ionicon" },
+        {
+          icon: "chat-question-outline",
+          label: "Report an Issue",
+          type: "material",
+        },
+        { icon: "settings-outline", label: "Settings", type: "ionicon" },
+      ];
+
+  const renderIcon = (item: any) => {
+    const color = "#111";
+    const size = 24;
+    if (item.type === "material")
+      return (
+        <MaterialCommunityIcons name={item.icon} size={size} color={color} />
+      );
+    if (item.type === "ionicon")
+      return <Ionicons name={item.icon} size={size} color={color} />;
+    if (item.type === "font-awesome")
+      return <FontAwesome5 name={item.icon} size={20} color={color} />;
+    return null;
+  };
+
+  return (
+    <View className="flex-1 bg-white pt-14">
+      {/* Profile Section */}
+      <TouchableOpacity className="px-6 py-4 flex-row items-center">
+        <View className="h-16 w-16 rounded-full bg-gray-200 items-center justify-center overflow-hidden mr-4">
+          <Ionicons name="person" size={40} color="#9CA3AF" />
+        </View>
+        <View className="flex-1">
+          <Text className="text-xl font-heading-bold text-black">David</Text>
+          <Text className="text-sm font-body text-gray-500">
+            {isRider ? "Rider account" : "My account"}
+          </Text>
+          <View className="flex-row items-center mt-1">
+            {[1, 2, 3, 4].map((i) => (
+              <Ionicons
+                key={i}
+                name="star"
+                size={14}
+                color="#838B16"
+                className="mr-0.5"
+              />
+            ))}
+            <Ionicons
+              name="star-half"
+              size={14}
+              color="#838B16"
+              className="mr-1"
+            />
+            <Text className="text-sm font-body-bold text-black ml-1">
+              (4.5)
+            </Text>
+          </View>
+        </View>
+        <Ionicons name="chevron-forward" size={24} color="black" />
+      </TouchableOpacity>
+
+      <View className="h-[1px] bg-gray-100 mx-6 my-2" />
+
+      {/* Menu Items */}
+      <ScrollView className="flex-1 px-6 mt-4">
+        {menuItems.map((item, index) => (
+          <TouchableOpacity key={index} className="flex-row items-center py-4">
+            <View className="w-10">{renderIcon(item)}</View>
+            <Text className="text-base font-body-semibold text-black ml-2">
+              {item.label}
+            </Text>
+          </TouchableOpacity>
+        ))}
+      </ScrollView>
+
+      {/* Toggle Button */}
+      <View className="p-6 mb-8">
+        <Button
+          title={isRider ? "Customer Mode" : "Become a Rider"}
+          onPress={toggleUserType}
+          textStyle={{ fontSize: 16, fontFamily: "NunitoSans_700Bold" }}
+        />
+      </View>
+    </View>
+  );
+};
+
+export default Sidebar;

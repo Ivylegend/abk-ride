@@ -15,10 +15,10 @@ export default function VerifyScreen() {
         <Ionicons name="chevron-back" size={24} color="black" />
       </TouchableOpacity>
 
-      <Text className="mb-2 text-xl font-heading-bold text-gray-900">
+      <Text className="mb-2 text-xl font-heading-bold text-gray-900" style={{ fontFamily: "NunitoSans_700Bold", fontSize: 20 }}>
         Verify your Phone Number
       </Text>
-      <Text className="mb-8 text-base font-body text-gray-500">
+      <Text className="mb-8 text-base font-body text-gray-500" style={{ fontFamily: "NunitoSans_400Medium", fontSize: 14 }}>
         Enter the security code sent to{" "}
         <Text className="font-body-bold text-gray-900">+234 709494345</Text> to
         verify your account
