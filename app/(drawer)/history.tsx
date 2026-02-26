@@ -1,11 +1,13 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
+import { DrawerNavigationProp } from "@react-navigation/drawer";
+import { useNavigation, useRouter } from "expo-router";
 import React, { useState } from "react";
 import { FlatList, Text, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function RideHistoryScreen() {
   const router = useRouter();
+  const navigation = useNavigation<DrawerNavigationProp<any>>();
   const [activeTab, setActiveTab] = useState<"ongoing" | "completed">(
     "ongoing",
   );
@@ -59,20 +61,30 @@ export default function RideHistoryScreen() {
         <Text
           className="text-sm font-body-semibold text-black"
           numberOfLines={2}
+          style={{ fontFamily: "NunitoSans_700Bold", fontSize: 14 }}
         >
           {item.address}
         </Text>
-        <Text className="text-xs font-body text-gray-400 mt-1">
+        <Text
+          className="text-xs font-body text-[#00000080] mt-1"
+          style={{ fontFamily: "NunitoSans_500Medium", fontSize: 12 }}
+        >
           {item.date} • {item.time}
         </Text>
       </View>
       <View className="items-end">
-        <Text className="text-sm font-heading-bold text-black">
+        <Text
+          className="text-sm font-heading-bold text-black"
+          style={{ fontFamily: "NunitoSans_700Bold", fontSize: 16 }}
+        >
           {item.price}
         </Text>
         {item.status === "ongoing" ? (
-          <View className="bg-[#FFFCE4] px-2 py-0.5 rounded-full mt-1">
-            <Text className="text-[10px] text-[#F9BF03] font-body-bold">
+          <View className="bg-[#A7EB0733] px-2 py-0.5 rounded-full mt-1">
+            <Text
+              className="text-[10px] text-[#FFCC00] font-body-bold"
+              style={{ fontFamily: "NunitoSans_600SemiBold", fontSize: 12 }}
+            >
               Ongoing
             </Text>
           </View>
@@ -89,7 +101,10 @@ export default function RideHistoryScreen() {
     <SafeAreaView className="flex-1 bg-white" edges={["top"]}>
       {/* Header */}
       <View className="flex-row items-center px-6 py-4">
-        <TouchableOpacity onPress={() => router.back()} className="p-1">
+        <TouchableOpacity
+          onPress={() => navigation.openDrawer()}
+          className="p-1"
+        >
           <Ionicons name="menu" size={28} color="black" />
         </TouchableOpacity>
         <Text className="flex-1 text-center text-xl font-heading-bold text-black mr-8">

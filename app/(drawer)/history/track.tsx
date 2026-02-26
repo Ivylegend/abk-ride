@@ -26,11 +26,17 @@ export default function TrackOrderScreen() {
           <Ionicons name="chevron-back" size={24} color="black" />
         </TouchableOpacity>
 
-        <View className="items-center mt-4">
-          <Text className="text-xl font-heading-bold text-black bg-white/80 px-4 py-1 rounded-full">
+        <View className="items-center mt-4 gap-2">
+          <Text
+            className="text-xl font-heading-bold text-black bg-white/80 px-4 rounded-full"
+            style={{ fontFamily: "NunitoSans_700Bold", fontSize: 20 }}
+          >
             Track Order
           </Text>
-          <Text className="text-sm font-body text-gray-600 bg-white/80 px-3 py-0.5 rounded-full mt-1">
+          <Text
+            className="text-sm font-body text-black bg-white/80 px-3 rounded-full"
+            style={{ fontFamily: "NunitoSans_500Medium", fontSize: 16 }}
+          >
             #7998987
           </Text>
         </View>

@@ -1,6 +1,7 @@
 import Button from "@/components/ui/button";
 import { Ionicons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
+import { DrawerNavigationProp } from "@react-navigation/drawer";
+import { useNavigation, useRouter } from "expo-router";
 import React from "react";
 import {
   KeyboardAvoidingView,
@@ -15,12 +16,16 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function ReportIssueScreen() {
   const router = useRouter();
+  const navigation = useNavigation<DrawerNavigationProp<any>>();
 
   return (
     <SafeAreaView className="flex-1 bg-white" edges={["top"]}>
       {/* Header */}
       <View className="flex-row items-center px-6 py-4">
-        <TouchableOpacity onPress={() => router.back()} className="p-1">
+        <TouchableOpacity
+          onPress={() => navigation.openDrawer()}
+          className="p-1"
+        >
           <Ionicons name="menu" size={28} color="black" />
         </TouchableOpacity>
         <Text className="flex-1 text-center text-xl font-heading-bold text-black mr-8">
