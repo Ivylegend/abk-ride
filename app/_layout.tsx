@@ -1,11 +1,19 @@
 import {
+  Manrope_200ExtraLight,
+  Manrope_300Light,
   Manrope_400Regular,
   Manrope_500Medium,
+  Manrope_600SemiBold,
   Manrope_700Bold,
+  Manrope_800ExtraBold,
 } from "@expo-google-fonts/manrope";
 import {
+  NunitoSans_300Light,
   NunitoSans_400Regular,
+  NunitoSans_600SemiBold,
   NunitoSans_700Bold,
+  NunitoSans_800ExtraBold,
+  NunitoSans_900Black,
 } from "@expo-google-fonts/nunito-sans";
 import {
   DarkTheme,
@@ -34,11 +42,19 @@ export default function RootLayout() {
   const colorScheme = useColorScheme();
 
   const [loaded, error] = useFonts({
+    NunitoSans_300Light,
     NunitoSans_400Regular,
+    NunitoSans_600SemiBold,
     NunitoSans_700Bold,
+    NunitoSans_800ExtraBold,
+    NunitoSans_900Black,
+    Manrope_200ExtraLight,
+    Manrope_300Light,
     Manrope_400Regular,
     Manrope_500Medium,
+    Manrope_600SemiBold,
     Manrope_700Bold,
+    Manrope_800ExtraBold,
   });
 
   useEffect(() => {

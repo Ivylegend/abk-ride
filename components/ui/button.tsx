@@ -35,14 +35,14 @@ const Button = ({
   const isOutline = variant === "outline";
 
   const containerClasses = `
-    flex-row items-center justify-center rounded-full py-4 px-6 border-[1px]
+    flex-row items-center justify-center rounded-xl h-14 px-6 border-[1px]
     ${isOutline ? "bg-transparent border-primary" : "bg-primary border-primary"}
     ${disabled || isLoading ? "opacity-50" : "active:opacity-80"}
     ${className}
   `;
 
   const textClasses = `
-    text-lg font-body-bold text-center
+    text-base font-heading-bold text-center
     ${isOutline ? "text-primary" : "text-white"}
   `;
 

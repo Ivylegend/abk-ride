@@ -15,7 +15,7 @@ export default function PasswordScreen() {
         <Ionicons name="chevron-back" size={24} color="black" />
       </TouchableOpacity>
 
-      <Text className="mb-8 text-2xl font-bold text-gray-900">
+      <Text className="mb-8 text-xl font-heading-bold text-gray-900">
         Create Password
       </Text>
 

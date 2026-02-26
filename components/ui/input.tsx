@@ -20,13 +20,13 @@ const Input = ({ label, error, isPassword, ...props }: InputProps) => {
   return (
     <View className="mb-4 w-full">
       {label && (
-        <Text className="mb-2 text-sm font-body-medium text-gray-700">
+        <Text className="mb-2 text-sm font-heading-semibold text-black">
           {label}
         </Text>
       )}
-      <View className="relative h-12">
+      <View className="relative">
         <TextInput
-          className={`w-full rounded-xl border-[1px] border-gray-200 bg-white px-4 py-0 h-12 flex justify-center items-center text-base font-body text-gray-900 ${
+          className={`w-full rounded-xl border-[1px] border-gray-200 bg-white px-4 h-12 flex justify-center items-center text-base font-body text-gray-900 ${
             error ? "border-primary" : "focus:border-primary"
           }`}
           placeholderTextColor="#9CA3AF"

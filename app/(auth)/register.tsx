@@ -15,17 +15,17 @@ export default function RegisterScreen() {
         <Ionicons name="chevron-back" size={24} color="black" />
       </TouchableOpacity>
 
-      <Text className="mb-8 text-xl font-heading text-gray-900">
+      <Text className="mb-8 text-xl font-heading-bold text-gray-900">
         Create Account
       </Text>
 
       <View>
-        <Input label="First Name" placeholder="Enter your First Name" />
-        <Input label="Last Name" placeholder="Enter your Last Name" />
-        <Input label="Phone Number" placeholder="Enter your Phone Number" />
+        <Input label="First Name" placeholder="Enter your first name" />
+        <Input label="Last Name" placeholder="Enter your last name" />
+        <Input label="Phone Number" placeholder="Enter your phone number" />
         <Input
           label="Email Address"
-          placeholder="Enter your Email Address"
+          placeholder="Enter your email address"
           keyboardType="email-address"
         />
       </View>

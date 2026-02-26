@@ -15,12 +15,12 @@ export default function VerifyScreen() {
         <Ionicons name="chevron-back" size={24} color="black" />
       </TouchableOpacity>
 
-      <Text className="mb-2 text-2xl font-bold text-gray-900">
+      <Text className="mb-2 text-xl font-heading-bold text-gray-900">
         Verify your Phone Number
       </Text>
-      <Text className="mb-8 text-sm text-gray-500">
+      <Text className="mb-8 text-base font-body text-gray-500">
         Enter the security code sent to{" "}
-        <Text className="font-bold text-gray-900">+234 709494345</Text> to
+        <Text className="font-body-bold text-gray-900">+234 709494345</Text> to
         verify your account
       </Text>
 
@@ -31,7 +31,7 @@ export default function VerifyScreen() {
             className="h-14 w-[14%] items-center justify-center rounded-xl border-[1px] border-gray-200 bg-white"
           >
             <TextInput
-              className="text-center text-xl font-semibold text-gray-900"
+              className="text-center text-xl font-body-bold text-gray-900"
               keyboardType="number-pad"
               maxLength={1}
               value={otp[index]}
@@ -46,9 +46,11 @@ export default function VerifyScreen() {
       </View>
 
       <View className="flex-row items-center justify-start mb-8">
-        <Text className="text-gray-500">Didn&apos;t get the code? </Text>
+        <Text className="text-gray-500 font-body">
+          Didn&apos;t get the code?{" "}
+        </Text>
         <TouchableOpacity>
-          <Text className="font-bold text-primary">Resend</Text>
+          <Text className="font-body-bold text-primary">Resend</Text>
         </TouchableOpacity>
       </View>
 
