@@ -1,0 +1,36 @@
+import Button from "@/components/ui/button";
+import Container from "@/components/ui/container";
+import Input from "@/components/ui/input";
+import { Ionicons } from "@expo/vector-icons";
+import { useRouter } from "expo-router";
+import React from "react";
+import { Text, TouchableOpacity, View } from "react-native";
+
+export default function PasswordScreen() {
+  const router = useRouter();
+
+  return (
+    <Container contentContainerClassName="py-4">
+      <TouchableOpacity onPress={() => router.back()} className="mb-6">
+        <Ionicons name="chevron-back" size={24} color="black" />
+      </TouchableOpacity>
+
+      <Text className="mb-8 text-2xl font-bold text-gray-900">
+        Create Password
+      </Text>
+
+      <View>
+        <Input label="Password" placeholder="Enter Password" isPassword />
+        <Input
+          label="Confirm Password"
+          placeholder="Confirm Password"
+          isPassword
+        />
+      </View>
+
+      <View className="mt-8">
+        <Button title="Continue" onPress={() => router.replace("/(tabs)")} />
+      </View>
+    </Container>
+  );
+}

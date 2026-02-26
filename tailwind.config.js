@@ -11,6 +11,12 @@ module.exports = {
         oliveGreen: "#838B16",
         mutedGray: "#D9D9D9B2",
       },
+      fontFamily: {
+        heading: ["NunitoSans_700Bold"],
+        body: ["Manrope_400Regular"],
+        "body-medium": ["Manrope_500Medium"],
+        "body-bold": ["Manrope_700Bold"],
+      },
     },
   },
   plugins: [],
