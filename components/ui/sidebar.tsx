@@ -18,28 +18,56 @@ const Sidebar = (props: DrawerContentComponentProps) => {
 
   const menuItems = isRider
     ? [
-        { icon: "package-variant-closed", label: "Orders", type: "material" },
+        {
+          icon: "package-variant-closed",
+          label: "Orders",
+          type: "material",
+          route: "/",
+        },
         {
           icon: "calendar-month-outline",
           label: "Order History",
           type: "material",
+          route: "/history",
         },
         {
           icon: "chat-question-outline",
           label: "Report an Issue",
           type: "material",
+          route: "/report",
         },
-        { icon: "settings-outline", label: "Settings", type: "ionicon" },
+        {
+          icon: "settings-outline",
+          label: "Settings",
+          type: "ionicon",
+          route: "/settings",
+        },
       ]
     : [
-        { icon: "motorcycle", label: "Couriers", type: "font-awesome" },
-        { icon: "calendar-outline", label: "Ride History", type: "ionicon" },
+        {
+          icon: "motorcycle",
+          label: "Couriers",
+          type: "font-awesome",
+          route: "/",
+        },
+        {
+          icon: "calendar-outline",
+          label: "Ride History",
+          type: "ionicon",
+          route: "/history",
+        },
         {
           icon: "chat-question-outline",
           label: "Report an Issue",
           type: "material",
+          route: "/report",
         },
-        { icon: "settings-outline", label: "Settings", type: "ionicon" },
+        {
+          icon: "settings-outline",
+          label: "Settings",
+          type: "ionicon",
+          route: "/settings",
+        },
       ];
 
   const renderIcon = (item: any) => {
@@ -97,9 +125,16 @@ const Sidebar = (props: DrawerContentComponentProps) => {
       {/* Menu Items */}
       <ScrollView className="flex-1 px-6 mt-4">
         {menuItems.map((item, index) => (
-          <TouchableOpacity key={index} className="flex-row items-center py-4">
+          <TouchableOpacity
+            key={index}
+            className="flex-row items-center py-4"
+            onPress={() => router.push(item.route as any)}
+          >
             <View className="w-10">{renderIcon(item)}</View>
-            <Text className="text-base font-body-semibold text-black ml-2">
+            <Text
+              className="text-base font-body text-black ml-2"
+              style={{ fontFamily: "NunitoSans_400Regular", fontSize: 16 }}
+            >
               {item.label}
             </Text>
           </TouchableOpacity>

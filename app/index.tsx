@@ -1,7 +1,7 @@
 import { Redirect } from "expo-router";
 
 export default function Index() {
-  const isAuthenticated = false;
+  const isAuthenticated = true;
 
   // If authenticated, go to home; otherwise go to splash
   if (isAuthenticated) {

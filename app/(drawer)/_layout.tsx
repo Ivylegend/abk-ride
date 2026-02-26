@@ -21,6 +21,39 @@ export default function DrawerLayout() {
             title: "Home",
           }}
         />
+        <Drawer.Screen
+          name="history"
+          options={{
+            drawerLabel: "Ride History",
+            title: "Ride History",
+          }}
+        />
+        <Drawer.Screen
+          name="history/[id]"
+          options={{
+            drawerItemStyle: { display: "none" },
+          }}
+        />
+        <Drawer.Screen
+          name="history/track"
+          options={{
+            drawerItemStyle: { display: "none" },
+          }}
+        />
+        <Drawer.Screen
+          name="report"
+          options={{
+            drawerLabel: "Report an Issue",
+            title: "Report an Issue",
+          }}
+        />
+        <Drawer.Screen
+          name="settings"
+          options={{
+            drawerLabel: "Settings",
+            title: "Settings",
+          }}
+        />
       </Drawer>
     </GestureHandlerRootView>
   );
