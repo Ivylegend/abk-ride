@@ -15,7 +15,10 @@ export default function PasswordScreen() {
         <Ionicons name="chevron-back" size={24} color="black" />
       </TouchableOpacity>
 
-      <Text className="mb-8 text-xl font-heading-bold text-gray-900" style={{ fontFamily: "NunitoSans_700Bold", fontSize: 20 }}>
+      <Text
+        className="mb-8 text-xl font-heading-bold text-gray-900"
+        style={{ fontFamily: "NunitoSans_700Bold", fontSize: 20 }}
+      >
         Create Password
       </Text>
 
@@ -29,7 +32,11 @@ export default function PasswordScreen() {
       </View>
 
       <View className="mt-8">
-        <Button title="Continue" onPress={() => router.replace("/(drawer)")} />
+        <Button
+          title="Continue"
+          onPress={() => router.replace("/(drawer)")}
+          textStyle={{ fontSize: 16, fontFamily: "NunitoSans_700Bold" }}
+        />
       </View>
     </Container>
   );
