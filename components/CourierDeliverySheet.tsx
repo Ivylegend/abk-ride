@@ -103,7 +103,7 @@ const CourierDeliverySheet = () => {
 
             <View className="flex-1">
               <View className="mb-4">
-                <View className="border border-gray-100 rounded-xl bg-white px-4 py-1 h-14 justify-center shadow-sm">
+                <View className="border border-[#D9D9D999] rounded-xl bg-white px-4 h-14 justify-center">
                   <TextInput
                     placeholder="Pick Up location"
                     placeholderTextColor="#9CA3AF"
@@ -121,7 +121,7 @@ const CourierDeliverySheet = () => {
                 </TouchableOpacity>
               </View>
               <View>
-                <View className="border border-gray-100 rounded-xl bg-white px-4 py-1 h-14 justify-center shadow-sm">
+                <View className="border border-[#D9D9D999] rounded-xl bg-white px-4 h-14 justify-center">
                   <TextInput
                     placeholder="Drop Off"
                     placeholderTextColor="#9CA3AF"
