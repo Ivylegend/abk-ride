@@ -36,16 +36,9 @@ export default function LoginScreen() {
         password: password,
       });
 
-      const data = response.data?.data || response.data;
-      const token = data?.access_token || data?.token || "dummy-token";
-      const user = data?.user || {
-        id: "1",
-        first_name: "Test",
-        last_name: "User",
-        email: email,
-      };
+      const { access, user } = response.data;
 
-      await useAuthStore.getState().loginSuccess(token, user);
+      await useAuthStore.getState().loginSuccess(access, user);
 
       // RootLayout will automatically redirect to /(drawer) when isAuthenticated becomes true
     } catch (error) {

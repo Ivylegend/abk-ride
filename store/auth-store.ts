@@ -2,19 +2,15 @@
  * Prumpt Auth Store
  */
 
+import {
+  CurrentUser,
+  LoginUser,
+  getCurrentUser,
+} from "@/lib/actions/auth.actions";
 import { secureStorage } from "@/utils/storage/secure-storage";
 import { create } from "zustand";
-import { getCurrentUser } from "@/lib/actions/auth.actions";
 
-export interface User {
-  id: string;
-  first_name: string;
-  last_name: string;
-  email?: string | null;
-  phone_number?: string | null;
-  state?: string | null;
-  image_url?: string | null;
-}
+export type User = CurrentUser | LoginUser;
 
 interface AuthState {
   user: User | null;
