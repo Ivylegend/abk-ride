@@ -89,6 +89,23 @@ export default function LoginScreen() {
           textStyle={{ fontSize: 16, fontFamily: "NunitoSans_700Bold" }}
         />
       </View>
+
+      <View className="flex-row items-center justify-center mt-6">
+        <Text
+          className="text-gray-500"
+          style={{ fontFamily: "Manrope_400Regular", fontSize: 14 }}
+        >
+          New here?{" "}
+        </Text>
+        <TouchableOpacity onPress={() => router.push("/(auth)/register")}>
+          <Text
+            className="text-primary"
+            style={{ fontFamily: "Manrope_700Bold", fontSize: 14 }}
+          >
+            Create Account
+          </Text>
+        </TouchableOpacity>
+      </View>
     </Container>
   );
 }

@@ -9,7 +9,6 @@ import axios, {
   InternalAxiosRequestConfig,
   isAxiosError,
 } from "axios";
-import { useAuthStore } from "@/store/auth-store";
 
 const API_BASE_URL = "https://api.prumpt.ng";
 
@@ -44,6 +43,8 @@ apiClient.interceptors.response.use(
   (response) => response,
   async (error: AxiosError) => {
     if (error.response?.status === 401) {
+      // Dynamic import to break dependency cycle
+      const { useAuthStore } = await import("@/store/auth-store");
       await useAuthStore.getState().clearAuth();
     }
     return Promise.reject(error);

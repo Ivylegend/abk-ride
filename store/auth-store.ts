@@ -80,7 +80,7 @@ export const useAuthStore = create<AuthState>((set) => ({
           user: response.data,
           isAuthenticated: true,
         });
-      } catch (error) {
+      } catch {
         await secureStorage.clearTokens();
         set({
           user: null,

@@ -1,3 +1,4 @@
+import { useAuthStore } from "@/store/auth-store";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 import { useEffect } from "react";
@@ -5,14 +6,24 @@ import { View } from "react-native";
 
 export default function SplashScreen() {
   const router = useRouter();
+  const { isLoading, isAuthenticated } = useAuthStore();
 
   useEffect(() => {
+    // Wait until the auth state is fully resolved
+    if (isLoading) return;
+
+    // We can add a small artificial delay so the user at least sees the logo
+    // or we can redirect instantly since the underlying fetching takes time.
     const timer = setTimeout(() => {
-      router.replace("/(auth)/register");
-    }, 2000);
+      if (isAuthenticated) {
+        router.replace("/(drawer)");
+      } else {
+        router.replace("/(auth)/login");
+      }
+    }, 1500);
 
     return () => clearTimeout(timer);
-  }, [router]);
+  }, [isLoading, isAuthenticated, router]);
 
   return (
     <View className="bg-primary h-full flex items-center justify-center px-6">
