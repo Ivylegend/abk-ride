@@ -1,3 +1,4 @@
+import { useAuthStore } from "@/store/auth-store";
 import { useUserType } from "@/store/use-user-type";
 import {
   FontAwesome5,
@@ -11,9 +12,11 @@ import { ScrollView, Text, TouchableOpacity, View } from "react-native";
 import Button from "./button";
 
 const Sidebar = (props: DrawerContentComponentProps) => {
+  const { user } = useAuthStore();
   const { userType, toggleUserType } = useUserType();
   const router = useRouter();
 
+  // For now, prioritize local toggle state for testing
   const isRider = userType === "rider";
 
   const menuItems = isRider
@@ -92,8 +95,16 @@ const Sidebar = (props: DrawerContentComponentProps) => {
           <Ionicons name="person" size={40} color="#9CA3AF" />
         </View>
         <View className="flex-1">
-          <Text className="text-xl font-heading-bold text-black">David</Text>
-          <Text className="text-sm font-body text-gray-500">
+          <Text
+            className="text-xl font-heading-bold text-black"
+            style={{ fontFamily: "NunitoSans_700Bold" }}
+          >
+            {user?.first_name || "User"}
+          </Text>
+          <Text
+            className="text-sm font-body text-gray-500"
+            style={{ fontFamily: "NunitoSans_400Medium" }}
+          >
             {isRider ? "Rider account" : "My account"}
           </Text>
           <View className="flex-row items-center mt-1">

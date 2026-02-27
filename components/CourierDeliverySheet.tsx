@@ -32,6 +32,7 @@ const CourierDeliverySheet = ({
   isMapInteracting?: SharedValue<number>;
 }) => {
   const { userType } = useUserType();
+
   const isRider = userType === "rider";
   const [isExpanded, setIsExpanded] = useState(false);
   const [currentStep, setCurrentStep] = useState<DeliveryStep>("INPUT");
