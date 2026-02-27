@@ -6,6 +6,7 @@ import {
   MaterialCommunityIcons,
 } from "@expo/vector-icons";
 import { DrawerContentComponentProps } from "@react-navigation/drawer";
+import { Image } from "expo-image";
 import { useRouter } from "expo-router";
 import React from "react";
 import { ScrollView, Text, TouchableOpacity, View } from "react-native";
@@ -92,7 +93,15 @@ const Sidebar = (props: DrawerContentComponentProps) => {
       {/* Profile Section */}
       <TouchableOpacity className="px-6 py-4 flex-row items-center">
         <View className="h-16 w-16 rounded-full bg-gray-200 items-center justify-center overflow-hidden mr-4">
-          <Ionicons name="person" size={40} color="#9CA3AF" />
+          {user?.image?.url ? (
+            <Image
+              source={user.image.url}
+              className="w-full h-full"
+              contentFit="cover"
+            />
+          ) : (
+            <Ionicons name="person" size={40} color="#9CA3AF" />
+          )}
         </View>
         <View className="flex-1">
           <Text

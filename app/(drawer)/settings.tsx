@@ -1,14 +1,25 @@
+import { updateProfileImage } from "@/lib/actions/auth.actions";
+import { getErrorMessage } from "@/lib/client";
 import { useAuthStore } from "@/store/auth-store";
 import { Ionicons } from "@expo/vector-icons";
 import { DrawerNavigationProp } from "@react-navigation/drawer";
+import { Image } from "expo-image";
+import * as ImagePicker from "expo-image-picker";
 import { useNavigation } from "expo-router";
-import React from "react";
-import { Alert, Text, TouchableOpacity, View } from "react-native";
+import React, { useState } from "react";
+import {
+  ActivityIndicator,
+  Alert,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 const SettingsScreen = () => {
   const navigation = useNavigation<DrawerNavigationProp<any>>();
-  const { user, clearAuth } = useAuthStore();
+  const { user, setUser, clearAuth } = useAuthStore();
+  const [uploading, setUploading] = useState(false);
 
   const handleLogout = () => {
     Alert.alert("Logout", "Are you sure you want to log out?", [
@@ -18,10 +29,48 @@ const SettingsScreen = () => {
         style: "destructive",
         onPress: async () => {
           await clearAuth();
-          // The global _layout redirect handles navigating back to splash for us!
         },
       },
     ]);
+  };
+
+  const handleUpdateImage = async () => {
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 0.8,
+      });
+
+      if (!result.canceled) {
+        setUploading(true);
+        const imageUri = result.assets[0].uri;
+        const fileName = imageUri.split("/").pop() || "profile.jpg";
+        const match = /\.(\w+)$/.exec(fileName);
+        const type = match ? `image/${match[1]}` : `image/jpeg`;
+
+        const formData = new FormData();
+        formData.append("file", {
+          uri: imageUri,
+          name: fileName,
+          type,
+        } as any);
+
+        const res = await updateProfileImage(formData);
+
+        if (user) {
+          // Merge old user state perfectly with new data without dropping state fields
+          setUser({ ...user, ...res.data } as any);
+        }
+
+        Alert.alert("Success", "Profile image updated successfully");
+      }
+    } catch (err: any) {
+      Alert.alert("Error", getErrorMessage(err));
+    } finally {
+      setUploading(false);
+    }
   };
 
   return (
@@ -44,9 +93,33 @@ const SettingsScreen = () => {
 
       <View className="flex-1 px-6">
         <View className="items-center mt-12 mb-12">
-          <View className="w-24 h-24 rounded-full bg-gray-300 items-center justify-center overflow-hidden mb-4">
-            <Ionicons name="person" size={60} color="#9CA3AF" />
-          </View>
+          <TouchableOpacity
+            onPress={handleUpdateImage}
+            disabled={uploading}
+            className="w-24 h-24 rounded-full bg-gray-300 items-center justify-center overflow-hidden mb-4 relative"
+          >
+            {user?.image?.url ? (
+              <Image
+                source={user.image.url}
+                className="w-full h-full"
+                contentFit="cover"
+              />
+            ) : (
+              <Ionicons name="person" size={60} color="#9CA3AF" />
+            )}
+            {uploading && (
+              <View className="absolute inset-0 bg-black/30 items-center justify-center">
+                <ActivityIndicator size="small" color="#ffffff" />
+              </View>
+            )}
+            {!uploading && (
+              <View className="absolute bottom-0 w-full bg-black/40 py-0.5 items-center justify-center">
+                <Text className="text-white text-[10px] font-body-bold">
+                  EDIT
+                </Text>
+              </View>
+            )}
+          </TouchableOpacity>
           <Text
             className="text-xl font-heading-bold text-black"
             style={{ fontFamily: "NunitoSans_700Bold" }}

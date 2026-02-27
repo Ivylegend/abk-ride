@@ -55,6 +55,14 @@ export interface LoginUser {
   last_login_at: string;
   created_at: string;
   updated_at: string;
+  image?: ImageData | null;
+}
+
+export interface ImageData {
+  id: number;
+  key: string;
+  alt_text: string;
+  url: string;
 }
 
 export interface CurrentUser {
@@ -66,7 +74,7 @@ export interface CurrentUser {
   status: string;
   created_at: string;
   state?: string | null;
-  image?: string | null;
+  image?: ImageData | null;
 }
 
 export interface LoginResponseData {
@@ -101,6 +109,35 @@ export const getCurrentUser = async (): Promise<
   const response = await apiClient.get<ApiSuccessResponse<CurrentUser>>(
     "/api/v1/auth/current-user",
   );
+
+  return response.data;
+};
+
+export interface UpdateUserResponseData {
+  id: string;
+  role: string;
+  first_name: string;
+  last_name: string;
+  state: string | null;
+  email: string | null;
+  phone_number: string | null;
+  status: string;
+  last_login_at: string;
+  created_at: string;
+  updated_at: string;
+  image?: ImageData | null;
+}
+
+export const updateProfileImage = async (
+  formData: FormData,
+): Promise<ApiSuccessResponse<UpdateUserResponseData>> => {
+  const response = await apiClient.patch<
+    ApiSuccessResponse<UpdateUserResponseData>
+  >("/api/v1/auth/update-profile", formData, {
+    headers: {
+      "Content-Type": "multipart/form-data",
+    },
+  });
 
   return response.data;
 };
