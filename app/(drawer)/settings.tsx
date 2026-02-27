@@ -3,6 +3,7 @@ import { getErrorMessage } from "@/lib/client";
 import { useAuthStore } from "@/store/auth-store";
 import { Ionicons } from "@expo/vector-icons";
 import { DrawerNavigationProp } from "@react-navigation/drawer";
+import { useQueryClient } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
 import { useNavigation } from "expo-router";
@@ -17,6 +18,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 const SettingsScreen = () => {
+  const queryClient = useQueryClient();
   const navigation = useNavigation<DrawerNavigationProp<any>>();
   const { user, setUser, clearAuth } = useAuthStore();
   const [uploading, setUploading] = useState(false);
@@ -63,6 +65,8 @@ const SettingsScreen = () => {
           // Merge old user state perfectly with new data without dropping state fields
           setUser({ ...user, ...res.data } as any);
         }
+
+        queryClient.invalidateQueries({ queryKey: ["current-user"] });
 
         Alert.alert("Success", "Profile image updated successfully");
       }
