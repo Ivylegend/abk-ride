@@ -15,7 +15,10 @@ export default function RegisterScreen() {
         <Ionicons name="chevron-back" size={24} color="black" />
       </TouchableOpacity>
 
-      <Text className="mb-8 text-xl font-heading-bold text-gray-900" style={{ fontFamily: "NunitoSans_700Bold", fontSize: 20 }}>
+      <Text
+        className="mb-8 text-xl font-heading-bold text-gray-900"
+        style={{ fontFamily: "NunitoSans_700Bold", fontSize: 20 }}
+      >
         Create Account
       </Text>
 
@@ -33,9 +36,31 @@ export default function RegisterScreen() {
       <View className="mt-8">
         <Button
           title="Continue"
-          onPress={() => router.push("/(auth)/verify")}
+          onPress={() =>
+            router.push({
+              pathname: "/(auth)/verify",
+              params: { flow: "register" },
+            })
+          }
           textStyle={{ fontSize: 16, fontFamily: "NunitoSans_700Bold" }}
         />
+      </View>
+
+      <View className="flex-row items-center justify-center mt-6">
+        <Text
+          className="text-gray-500"
+          style={{ fontFamily: "Manrope_400Regular", fontSize: 14 }}
+        >
+          Already have an account?{" "}
+        </Text>
+        <TouchableOpacity onPress={() => router.push("/(auth)/login")}>
+          <Text
+            className="text-primary"
+            style={{ fontFamily: "Manrope_700Bold", fontSize: 14 }}
+          >
+            Login
+          </Text>
+        </TouchableOpacity>
       </View>
     </Container>
   );
