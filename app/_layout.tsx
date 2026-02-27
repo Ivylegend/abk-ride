@@ -21,7 +21,6 @@ import {
   ThemeProvider,
 } from "@react-navigation/native";
 import { useFonts } from "expo-font";
-import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
@@ -31,12 +30,47 @@ import "./globals.css";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { QueryProvider } from "@/providers/QueryProvider";
 
+import { useAuthStore } from "@/store/auth-store";
+import { Stack, useRouter, useSegments } from "expo-router";
+
 // Prevent the splash screen from auto-hiding before asset loading is complete.
 SplashScreen.preventAutoHideAsync();
 
-export default function RootLayout() {
+function RootLayoutNav() {
   const colorScheme = useColorScheme();
+  const { isAuthenticated, isLoading, initializeAuth } = useAuthStore();
+  const segments = useSegments();
+  const router = useRouter();
 
+  useEffect(() => {
+    initializeAuth();
+  }, [initializeAuth]);
+
+  useEffect(() => {
+    if (isLoading) return;
+
+    const inAuthGroup = segments[0] === "(auth)" || segments[0] === "splash";
+
+    if (!isAuthenticated && !inAuthGroup) {
+      // Redirect to splash/auth if attempting to access protected screens while unauthenticated
+      router.replace("/splash");
+    } else if (isAuthenticated && inAuthGroup) {
+      // Redirect to main app if attempting to access auth screens while authenticated
+      router.replace("/(drawer)");
+    }
+  }, [isAuthenticated, isLoading, segments, router]);
+
+  return (
+    <ThemeProvider value={colorScheme === "dark" ? DarkTheme : DefaultTheme}>
+      <QueryProvider>
+        <Stack screenOptions={{ headerShown: false }} />
+        <StatusBar style="auto" />
+      </QueryProvider>
+    </ThemeProvider>
+  );
+}
+
+export default function RootLayout() {
   const [loaded, error] = useFonts({
     NunitoSans_300Light,
     NunitoSans_400Regular,
@@ -63,12 +97,5 @@ export default function RootLayout() {
     return null;
   }
 
-  return (
-    <ThemeProvider value={colorScheme === "dark" ? DarkTheme : DefaultTheme}>
-      <QueryProvider>
-        <Stack screenOptions={{ headerShown: false }} />
-        <StatusBar style="auto" />
-      </QueryProvider>
-    </ThemeProvider>
-  );
+  return <RootLayoutNav />;
 }

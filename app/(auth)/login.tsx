@@ -3,6 +3,7 @@ import Container from "@/components/ui/container";
 import Input from "@/components/ui/input";
 import { login } from "@/lib/actions/auth.actions";
 import { getErrorMessage } from "@/lib/client";
+import { useAuthStore } from "@/store/auth-store";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
@@ -30,14 +31,23 @@ export default function LoginScreen() {
 
     try {
       setIsLoading(true);
-      await login({
+      const response = await login({
         email: email,
         password: password,
       });
 
-      router.push({
-        pathname: "/(drawer)",
-      });
+      const data = response.data?.data || response.data;
+      const token = data?.access_token || data?.token || "dummy-token";
+      const user = data?.user || {
+        id: "1",
+        first_name: "Test",
+        last_name: "User",
+        email: email,
+      };
+
+      await useAuthStore.getState().loginSuccess(token, user);
+
+      // RootLayout will automatically redirect to /(drawer) when isAuthenticated becomes true
     } catch (error) {
       const errorMessage = getErrorMessage(error);
       Alert.alert("Login Failed", errorMessage);

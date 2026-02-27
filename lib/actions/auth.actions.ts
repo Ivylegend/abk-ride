@@ -1,3 +1,4 @@
+import { ApiSuccessResponse } from "@/types";
 import { apiClient } from "../client";
 
 // =====================
@@ -36,19 +37,73 @@ export interface ResetPasswordRequest {
   otp_code?: string | null;
 }
 
+// =======================
+// User Types
+// =======================
+
+export type UserRole = "regular" | "rider" | "admin";
+
+export interface LoginUser {
+  id: string;
+  role: UserRole;
+  first_name: string;
+  last_name: string;
+  state?: string | null;
+  email?: string | null;
+  phone_number?: string | null;
+  status: string;
+  last_login_at: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CurrentUser {
+  id: string;
+  first_name: string;
+  last_name: string;
+  role: UserRole;
+  email?: string | null;
+  status: string;
+  created_at: string;
+  state?: string | null;
+  image?: string | null;
+}
+
+export interface LoginResponseData {
+  access: string;
+  refresh: string;
+  user: LoginUser;
+}
+
 // =====================
 // Actions
 // =====================
 
-export const login = (data: LoginRequest) =>
-  apiClient.post("/api/v1/auth/login", data);
+export const login = async (
+  data: LoginRequest,
+): Promise<ApiSuccessResponse<LoginResponseData>> => {
+  const response = await apiClient.post<ApiSuccessResponse<LoginResponseData>>(
+    "/api/v1/auth/login",
+    data,
+  );
+
+  return response.data;
+};
 
 export const register = (data: RegisterRequest) =>
   apiClient.post("/api/v1/auth/register", data);
 
 export const logout = () => apiClient.post("/api/v1/auth/logout");
 
-export const getCurrentUser = () => apiClient.get("/api/v1/auth/current-user");
+export const getCurrentUser = async (): Promise<
+  ApiSuccessResponse<CurrentUser>
+> => {
+  const response = await apiClient.get<ApiSuccessResponse<CurrentUser>>(
+    "/api/v1/auth/current-user",
+  );
+
+  return response.data;
+};
 
 export const updateProfile = (data: Partial<RegisterRequest>) =>
   apiClient.patch("/api/v1/auth/update-profile", data);
