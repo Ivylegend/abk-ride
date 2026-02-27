@@ -98,6 +98,7 @@ const Sidebar = (props: DrawerContentComponentProps) => {
               source={user.image.url}
               className="w-full h-full"
               contentFit="cover"
+              style={{ width: 64, height: 64 }}
             />
           ) : (
             <Ionicons name="person" size={40} color="#9CA3AF" />

@@ -37,7 +37,7 @@ const SettingsScreen = () => {
   const handleUpdateImage = async () => {
     try {
       const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        mediaTypes: ["images"],
         allowsEditing: true,
         aspect: [1, 1],
         quality: 0.8,
@@ -103,6 +103,7 @@ const SettingsScreen = () => {
                 source={user.image.url}
                 className="w-full h-full"
                 contentFit="cover"
+                style={{ width: 100, height: 100 }}
               />
             ) : (
               <Ionicons name="person" size={60} color="#9CA3AF" />

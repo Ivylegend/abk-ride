@@ -133,7 +133,7 @@ export const updateProfileImage = async (
 ): Promise<ApiSuccessResponse<UpdateUserResponseData>> => {
   const response = await apiClient.patch<
     ApiSuccessResponse<UpdateUserResponseData>
-  >("/api/v1/auth/update-profile", formData, {
+  >("/api/v1/auth/update-user-image", formData, {
     headers: {
       "Content-Type": "multipart/form-data",
     },
