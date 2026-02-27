@@ -1,14 +1,50 @@
 import Button from "@/components/ui/button";
 import Container from "@/components/ui/container";
 import Input from "@/components/ui/input";
+import { login } from "@/lib/actions/auth.actions";
+import { getErrorMessage } from "@/lib/client";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
-import { Text, TouchableOpacity, View } from "react-native";
+import { Alert, Text, TouchableOpacity, View } from "react-native";
 
 export default function LoginScreen() {
   const router = useRouter();
-  const [phoneNumber, setPhoneNumber] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+
+  const [errors, setErrors] = useState<{ [key: string]: string }>({});
+  const [isLoading, setIsLoading] = useState(false);
+
+  const validate = () => {
+    const newErrors: { [key: string]: string } = {};
+    if (!email.trim()) newErrors.email = "Email is required";
+    if (!password.trim()) newErrors.password = "Password is required";
+
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
+
+  const onSubmit = async () => {
+    if (!validate()) return;
+
+    try {
+      setIsLoading(true);
+      await login({
+        email: email,
+        password: password,
+      });
+
+      router.push({
+        pathname: "/(drawer)",
+      });
+    } catch (error) {
+      const errorMessage = getErrorMessage(error);
+      Alert.alert("Login Failed", errorMessage);
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   return (
     <Container contentContainerClassName="py-4">
@@ -25,23 +61,28 @@ export default function LoginScreen() {
 
       <View>
         <Input
-          label="Phone Number"
-          placeholder="Enter your Phone Number"
-          keyboardType="phone-pad"
-          value={phoneNumber}
-          onChangeText={setPhoneNumber}
+          label="Email"
+          placeholder="Enter your email"
+          value={email}
+          onChangeText={setEmail}
+          error={errors.email}
+        />
+      </View>
+      <View>
+        <Input
+          label="Password"
+          placeholder="Enter your password"
+          value={password}
+          onChangeText={setPassword}
+          error={errors.password}
         />
       </View>
 
       <View className="mt-8">
         <Button
           title="Continue"
-          onPress={() =>
-            router.push({
-              pathname: "/(auth)/verify",
-              params: { phone: phoneNumber, flow: "login" },
-            })
-          }
+          onPress={onSubmit}
+          isLoading={isLoading}
           textStyle={{ fontSize: 16, fontFamily: "NunitoSans_700Bold" }}
         />
       </View>
