@@ -1,7 +1,10 @@
 import {
+  acceptOrderBid,
   activateOrder,
   cancelOrder,
   createOrder,
+  listOrderBids,
+  OrderBid,
   OrderRead,
 } from "@/lib/actions/orders.actions";
 import { getErrorMessage } from "@/lib/client";
@@ -49,6 +52,7 @@ const CourierDeliverySheet = ({
 
   // Order State
   const [currentOrder, setCurrentOrder] = useState<OrderRead | null>(null);
+  const [orderBids, setOrderBids] = useState<OrderBid[]>([]);
   const [isLoading, setIsLoading] = useState(false);
 
   // Form State
@@ -94,7 +98,43 @@ const CourierDeliverySheet = ({
     }
   }, [pickup, dropoff, phone, currentStep]);
 
-  const { orders, trackRiderLocation } = useRealtime();
+  const { orders, jobBids, trackRiderLocation } = useRealtime();
+
+  // Fetch initial bids when searching starts
+  useEffect(() => {
+    if (currentOrder?.id && currentStep === "SEARCHING") {
+      const fetchBids = async () => {
+        try {
+          const bids = await listOrderBids(currentOrder.id);
+          setOrderBids(bids);
+        } catch (error) {
+          console.error("Failed to fetch order bids:", error);
+        }
+      };
+      fetchBids();
+    }
+  }, [currentOrder?.id, currentStep]);
+
+  // Sync real-time bids
+  useEffect(() => {
+    if (currentOrder?.id && currentStep === "SEARCHING") {
+      const newBids = jobBids.filter((b) => b.order_id === currentOrder.id);
+      if (newBids.length > 0) {
+        setOrderBids((prev) => {
+          const merged = [...prev];
+          newBids.forEach((nb) => {
+            const index = merged.findIndex((b) => b.id === nb.id);
+            if (index > -1) {
+              merged[index] = nb as OrderBid;
+            } else {
+              merged.push(nb as OrderBid);
+            }
+          });
+          return merged;
+        });
+      }
+    }
+  }, [jobBids, currentOrder?.id, currentStep]);
 
   // Pick up the current order from global state if we have its ID
   useEffect(() => {
@@ -189,6 +229,20 @@ const CourierDeliverySheet = ({
       if (timeout) clearTimeout(timeout);
     };
   }, [currentStep, currentOrder, handleCancel]);
+
+  const handleAcceptBid = async (bidId: string) => {
+    if (!currentOrder) return;
+    try {
+      setIsLoading(true);
+      const updatedOrder = await acceptOrderBid(currentOrder.id, bidId);
+      setCurrentOrder(updatedOrder);
+      // Step will transition via status effect to FOUND
+    } catch (error) {
+      Alert.alert("Error", getErrorMessage(error));
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   const handleActivateOrder = async (
     method: "cash_on_delivery" | "paystack",
@@ -362,18 +416,62 @@ const CourierDeliverySheet = ({
             {currentStep === "SEARCHING" ? (
               <View>
                 <Text className="text-2xl font-heading-bold text-black">
-                  Searching For couriers nearby...
+                  {orderBids.length > 0
+                    ? `${orderBids.length} Courier(s) Interested`
+                    : "Searching For couriers nearby..."}
                 </Text>
-                <View className="mt-4 flex-row items-center">
-                  <View className="mr-4">
-                    <MaterialIcons
-                      name="directions-bike"
-                      size={44}
-                      color="#D80606"
-                    />
+                {orderBids.length === 0 && (
+                  <View className="mt-4 flex-row items-center">
+                    <View className="mr-4">
+                      <MaterialIcons
+                        name="directions-bike"
+                        size={44}
+                        color="#D80606"
+                      />
+                    </View>
+                    <ActivityIndicator size="small" color="#D80606" />
                   </View>
-                  <ActivityIndicator size="small" color="#D80606" />
-                </View>
+                )}
+
+                {orderBids.length > 0 && (
+                  <ScrollView
+                    className="mt-4 max-h-60"
+                    showsVerticalScrollIndicator={false}
+                  >
+                    {orderBids.map((bid) => (
+                      <View
+                        key={bid.id}
+                        className="bg-gray-50 p-4 rounded-2xl flex-row items-center justify-between mb-3 border border-gray-100"
+                      >
+                        <View className="flex-row items-center flex-1">
+                          <View className="h-12 w-12 rounded-full overflow-hidden mr-3 bg-gray-200">
+                            <Image
+                              source="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?q=80&w=200&auto=format&fit=crop"
+                              style={{ width: "100%", height: "100%" }}
+                            />
+                          </View>
+                          <View className="flex-1">
+                            <Text className="text-base font-heading-bold text-black">
+                              Courier {bid.rider_id.split("-")[0]}
+                            </Text>
+                            <Text className="text-xs font-body text-gray-500">
+                              ★ 4.8 • 0.5km away
+                            </Text>
+                          </View>
+                        </View>
+                        <TouchableOpacity
+                          onPress={() => handleAcceptBid(bid.id)}
+                          disabled={isLoading}
+                          className="bg-primary px-4 py-2 rounded-xl"
+                        >
+                          <Text className="text-white font-heading-bold text-sm">
+                            Accept
+                          </Text>
+                        </TouchableOpacity>
+                      </View>
+                    ))}
+                  </ScrollView>
+                )}
               </View>
             ) : currentStep === "FOUND" || currentStep === "PAYMENT" ? (
               <View>
@@ -393,7 +491,7 @@ const CourierDeliverySheet = ({
                     </Text>
                     <Text className="text-xl font-heading-bold text-black">
                       {currentOrder?.rider_id
-                        ? "Rider Assigned"
+                        ? `Rider ${currentOrder.rider_id.split("-")[0]}`
                         : "Simon Olanrewaju"}
                     </Text>
                   </View>
@@ -518,31 +616,79 @@ const CourierDeliverySheet = ({
                       className="flex-1 h-16 bg-primary rounded-2xl items-center justify-center ml-2"
                     >
                       <Text className="text-white font-heading-bold text-lg">
-                        Accept
+                        Continue to Payment
                       </Text>
                     </TouchableOpacity>
                   </>
                 ) : currentStep === "PAYMENT" ? (
-                  <>
+                  <View className="flex-1">
+                    <Text className="text-lg font-heading-bold text-black mb-4">
+                      Select Payment Method
+                    </Text>
                     <TouchableOpacity
                       onPress={() => handleActivateOrder("cash_on_delivery")}
                       disabled={isLoading}
-                      className="flex-1 h-16 border-2 border-gray-200 rounded-2xl items-center justify-center mr-2"
+                      className="bg-gray-50 p-5 rounded-2xl flex-row items-center mb-3 border border-gray-100"
                     >
-                      <Text className="text-black font-heading-bold text-lg">
-                        Cash On Delivery
-                      </Text>
+                      <View className="h-10 w-10 bg-white rounded-full items-center justify-center shadow-sm">
+                        <Ionicons
+                          name="cash-outline"
+                          size={22}
+                          color="#D80606"
+                        />
+                      </View>
+                      <View className="ml-4 flex-1">
+                        <Text className="text-base font-heading-bold text-black">
+                          Cash on Delivery
+                        </Text>
+                        <Text className="text-xs font-body text-gray-500">
+                          Pay when your items arrive
+                        </Text>
+                      </View>
+                      <Ionicons
+                        name="chevron-forward"
+                        size={20}
+                        color="#9CA3AF"
+                      />
                     </TouchableOpacity>
+
                     <TouchableOpacity
                       onPress={() => handleActivateOrder("paystack")}
                       disabled={isLoading}
-                      className="flex-1 h-16 bg-primary rounded-2xl items-center justify-center ml-2"
+                      className="bg-gray-50 p-5 rounded-2xl flex-row items-center mb-8 border border-gray-100"
                     >
-                      <Text className="text-white font-heading-bold text-lg">
-                        Make Payment
+                      <View className="h-10 w-10 bg-white rounded-full items-center justify-center shadow-sm">
+                        <Ionicons
+                          name="card-outline"
+                          size={22}
+                          color="#D80606"
+                        />
+                      </View>
+                      <View className="ml-4 flex-1">
+                        <Text className="text-base font-heading-bold text-black">
+                          Online Payment
+                        </Text>
+                        <Text className="text-xs font-body text-gray-500">
+                          Pay securely with Paystack
+                        </Text>
+                      </View>
+                      <Ionicons
+                        name="chevron-forward"
+                        size={20}
+                        color="#9CA3AF"
+                      />
+                    </TouchableOpacity>
+
+                    <TouchableOpacity
+                      onPress={() => setCurrentStep("FOUND")}
+                      disabled={isLoading}
+                      className="py-2"
+                    >
+                      <Text className="text-center text-gray-400 font-body-semibold">
+                        Go Back
                       </Text>
                     </TouchableOpacity>
-                  </>
+                  </View>
                 ) : (
                   <Button
                     title={
