@@ -36,7 +36,6 @@ export interface RiderDetail {
 
 export interface RiderCreate {
   vehicle_type: VehicleType;
-  plate_number: string | null;
   nin: string | null;
   settlement_bank: string;
   account_number: string;
@@ -45,6 +44,9 @@ export interface RiderCreate {
 export interface RiderUpdate {
   vehicle_type?: VehicleType;
   plate_number?: string | null;
+  vehicle_brand?: string;
+  vehicle_model?: string;
+  vehicle_color?: string;
   nin?: string | null;
   settlement_bank?: string;
   account_number?: string;
@@ -89,8 +91,21 @@ export const createRiderProfile = async (
 // update rider profile
 export const updateRiderProfile = async (
   data: RiderUpdate,
-): Promise<RiderRead> => {
-  const response = await apiClient.patch<RiderRead>("/api/v1/riders/me", data);
+): Promise<RiderDetail> => {
+  const response = await apiClient.patch<RiderDetail>(
+    "/api/v1/riders/me",
+    data,
+  );
+
+  return response.data;
+};
+
+// update rider vehicle image
+export const updateVehicleImage = async (file: File): Promise<RiderDetail> => {
+  const response = await apiClient.patch<RiderDetail>(
+    "/api/v1/riders/me/vehicle-image",
+    file,
+  );
 
   return response.data;
 };

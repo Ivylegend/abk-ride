@@ -1,12 +1,14 @@
+import { VehicleType } from "@/lib/actions/riders.actions";
 import { create } from "zustand";
 
 interface RiderOnboardingData {
-  personalPicture: string | null;
-  firstName: string;
-  lastName: string;
-  dateOfBirth: string;
-  ninPicture: string | null;
-  ninNumber: string;
+  // Step 1: Personal + Legal (merged)
+  vehicleType: VehicleType;
+  nin: string;
+  settlementBank: string;
+  accountNumber: string;
+
+  // Step 2: Vehicle Info
   vehiclePicture: string | null;
   licensePlate: string;
   vehicleColor: string;
@@ -21,12 +23,10 @@ interface RiderOnboardingStore {
 }
 
 const initialData: RiderOnboardingData = {
-  personalPicture: null,
-  firstName: "",
-  lastName: "",
-  dateOfBirth: "",
-  ninPicture: null,
-  ninNumber: "",
+  vehicleType: "motorcycle",
+  nin: "",
+  settlementBank: "",
+  accountNumber: "",
   vehiclePicture: null,
   licensePlate: "",
   vehicleColor: "",
