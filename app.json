@@ -42,6 +42,13 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "d04cffff-f948-47c4-b2ef-4c71285c47dd"
+      }
+    },
+    "owner": "tomilola.app_ng"
   }
 }
