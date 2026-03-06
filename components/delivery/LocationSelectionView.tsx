@@ -1,0 +1,134 @@
+import { Ionicons } from "@expo/vector-icons";
+import React from "react";
+import {
+  ScrollView,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
+import { EdgeInsets } from "react-native-safe-area-context";
+
+interface LocationSelectionViewProps {
+  insets: EdgeInsets;
+  pickup: string;
+  setPickup: (val: string) => void;
+  dropoff: string;
+  setDropoff: (val: string) => void;
+  activeInput: "pickup" | "dropoff";
+  onCollapse: () => void;
+  onSelectLocation: (name: string) => void;
+}
+
+const recentLocations = [
+  { id: "1", name: "Abeokuta St 8", area: "Mainland, Lagos" },
+  { id: "2", name: "University Of Lagos, Akoka", area: "Mainland, Lagos" },
+  { id: "3", name: "54 Lambo Joseph Street", area: "Mainland, Lagos" },
+];
+
+const LocationSelectionView = ({
+  insets,
+  pickup,
+  setPickup,
+  dropoff,
+  setDropoff,
+  activeInput,
+  onCollapse,
+  onSelectLocation,
+}: LocationSelectionViewProps) => {
+  return (
+    <Animated.View
+      entering={FadeIn}
+      exiting={FadeOut}
+      style={{
+        position: "absolute",
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
+        backgroundColor: "white",
+        zIndex: 1000,
+        paddingTop: insets.top,
+      }}
+    >
+      <View className="flex-row items-center justify-between px-6 py-4">
+        <TouchableOpacity onPress={onCollapse} className="p-1">
+          <Ionicons name="close" size={30} color="black" />
+        </TouchableOpacity>
+        <Text className="text-xl font-heading-bold text-black flex-1 text-center mr-8">
+          Courier Delivery
+        </Text>
+      </View>
+
+      <View className="px-6 mt-4">
+        <View className="flex-row">
+          <View className="items-center mr-4 pt-4">
+            <View className="h-5 w-5 rounded-full bg-blue-700 border-4 border-blue-200" />
+            <View className="w-[1px] h-16 border-l-2 border-dotted border-black my-1" />
+            <View className="h-5 w-5 rounded-full bg-oliveGreen border-4 border-green-100" />
+          </View>
+
+          <View className="flex-1">
+            <View className="mb-4">
+              <View className="border border-[#D9D9D999] rounded-xl bg-white px-4 h-14 justify-center">
+                <TextInput
+                  placeholder="Pick Up location"
+                  placeholderTextColor="#9CA3AF"
+                  value={pickup}
+                  onChangeText={setPickup}
+                  autoFocus={activeInput === "pickup"}
+                  className="font-body text-black text-base"
+                />
+              </View>
+              <TouchableOpacity className="flex-row items-center mt-2 self-end mr-2">
+                <Ionicons name="location" size={18} color="#0000FF" />
+                <Text className="text-blue-700 text-sm font-body-bold ml-1">
+                  Current location
+                </Text>
+              </TouchableOpacity>
+            </View>
+            <View>
+              <View className="border border-[#D9D9D999] rounded-xl bg-white px-4 h-14 justify-center">
+                <TextInput
+                  placeholder="Drop Off"
+                  placeholderTextColor="#9CA3AF"
+                  value={dropoff}
+                  onChangeText={setDropoff}
+                  autoFocus={activeInput === "dropoff"}
+                  className="font-body text-black text-base"
+                />
+              </View>
+            </View>
+          </View>
+        </View>
+      </View>
+
+      <View className="h-[1px] bg-gray-100 mt-8 mx-6" />
+
+      <ScrollView className="flex-1 px-6">
+        {recentLocations.map((loc) => (
+          <TouchableOpacity
+            key={loc.id}
+            onPress={() => onSelectLocation(loc.name)}
+            className="flex-row items-center py-5 border-b border-gray-50"
+          >
+            <View className="w-12">
+              <Ionicons name="time-outline" size={26} color="#9CA3AF" />
+            </View>
+            <View className="flex-1">
+              <Text className="text-base font-body-semibold text-black">
+                {loc.name}
+              </Text>
+              <Text className="text-sm font-body text-gray-400">
+                {loc.area}
+              </Text>
+            </View>
+          </TouchableOpacity>
+        ))}
+      </ScrollView>
+    </Animated.View>
+  );
+};
+
+export default LocationSelectionView;
