@@ -1,8 +1,7 @@
 // riders.ts
 
-import { ApiSuccessResponse } from "@/types";
-import { CurrentUser } from "./auth.actions";
 import { apiClient } from "../client";
+import { CurrentUser } from "./auth.actions";
 
 export type KYCStatus = "pending" | "verified" | "rejected";
 
@@ -72,11 +71,8 @@ export interface RiderRead {
 }
 
 // get rider profile
-export const getMyRiderProfile = async (): Promise<
-  ApiSuccessResponse<RiderDetail>
-> => {
-  const response =
-    await apiClient.get<ApiSuccessResponse<RiderDetail>>("/api/v1/riders/me");
+export const getMyRiderProfile = async (): Promise<RiderDetail> => {
+  const response = await apiClient.get<RiderDetail>("/api/v1/riders/me");
 
   return response.data;
 };
@@ -84,11 +80,8 @@ export const getMyRiderProfile = async (): Promise<
 // create rider profile
 export const createRiderProfile = async (
   data: RiderCreate,
-): Promise<ApiSuccessResponse<RiderRead>> => {
-  const response = await apiClient.post<ApiSuccessResponse<RiderRead>>(
-    "/api/v1/riders",
-    data,
-  );
+): Promise<RiderRead> => {
+  const response = await apiClient.post<RiderRead>("/api/v1/riders", data);
 
   return response.data;
 };
@@ -96,11 +89,8 @@ export const createRiderProfile = async (
 // update rider profile
 export const updateRiderProfile = async (
   data: RiderUpdate,
-): Promise<ApiSuccessResponse<RiderRead>> => {
-  const response = await apiClient.patch<ApiSuccessResponse<RiderRead>>(
-    "/api/v1/riders/me",
-    data,
-  );
+): Promise<RiderRead> => {
+  const response = await apiClient.patch<RiderRead>("/api/v1/riders/me", data);
 
   return response.data;
 };
@@ -108,8 +98,8 @@ export const updateRiderProfile = async (
 // patch my location
 export const updateMyLocation = async (
   data: RiderLocationUpdate,
-): Promise<ApiSuccessResponse<RiderDetail>> => {
-  const response = await apiClient.patch<ApiSuccessResponse<RiderDetail>>(
+): Promise<RiderDetail> => {
+  const response = await apiClient.patch<RiderDetail>(
     "/api/v1/riders/me/location",
     data,
   );

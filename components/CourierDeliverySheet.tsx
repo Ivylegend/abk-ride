@@ -1,9 +1,18 @@
+import {
+  activateOrder,
+  cancelOrder,
+  createOrder,
+  OrderRead,
+} from "@/lib/actions/orders.actions";
+import { getErrorMessage } from "@/lib/client";
+import { useRealtime } from "@/providers/RealtimeProvider";
 import { useUserType } from "@/store/use-user-type";
 import { Ionicons, MaterialIcons } from "@expo/vector-icons";
 import { Image } from "expo-image";
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
+  Alert,
   Keyboard,
   KeyboardAvoidingView,
   Platform,
@@ -38,12 +47,42 @@ const CourierDeliverySheet = ({
   const [currentStep, setCurrentStep] = useState<DeliveryStep>("INPUT");
   const insets = useSafeAreaInsets();
 
+  // Order State
+  const [currentOrder, setCurrentOrder] = useState<OrderRead | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+
   // Form State
   const [pickup, setPickup] = useState("");
   const [dropoff, setDropoff] = useState("");
   const [phone, setPhone] = useState("");
 
-  const handleExpand = () => setIsExpanded(true);
+  // Keyboard state
+  const [isKeyboardVisible, setKeyboardVisible] = useState(false);
+
+  useEffect(() => {
+    const showSubscription = Keyboard.addListener(
+      Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow",
+      () => setKeyboardVisible(true),
+    );
+    const hideSubscription = Keyboard.addListener(
+      Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide",
+      () => setKeyboardVisible(false),
+    );
+
+    return () => {
+      showSubscription.remove();
+      hideSubscription.remove();
+    };
+  }, []);
+
+  const [activeInput, setActiveInput] = useState<"pickup" | "dropoff">(
+    "pickup",
+  );
+
+  const handleExpand = (focusedField: "pickup" | "dropoff") => {
+    setActiveInput(focusedField);
+    setIsExpanded(true);
+  };
   const handleCollapse = () => setIsExpanded(false);
 
   // Simulation logic: Go to READY when all fields are filled
@@ -55,21 +94,127 @@ const CourierDeliverySheet = ({
     }
   }, [pickup, dropoff, phone, currentStep]);
 
-  const startSearching = () => {
-    setCurrentStep("SEARCHING");
-    // Simulate finding a courier after 3 seconds
-    setTimeout(() => {
-      setCurrentStep("FOUND");
-    }, 3000);
-  };
+  const { orders, trackRiderLocation } = useRealtime();
 
-  const handleAccept = () => setCurrentStep("PAYMENT");
-  const handleCancel = () => {
+  // Pick up the current order from global state if we have its ID
+  useEffect(() => {
+    if (currentOrder && !isRider) {
+      const updatedOrder = orders.find((o) => o.id === currentOrder.id);
+      if (updatedOrder) {
+        setCurrentOrder(updatedOrder);
+
+        // Transition UI based on order status
+        if (updatedOrder.status === "rider_assigned") {
+          setCurrentStep("FOUND");
+          trackRiderLocation(updatedOrder.id);
+        } else if (updatedOrder.status === "cancelled") {
+          setCurrentStep("INPUT");
+          setCurrentOrder(null);
+          trackRiderLocation(null);
+        } else if (updatedOrder.status === "searching") {
+          setCurrentStep("SEARCHING");
+        }
+      }
+    }
+  }, [orders, isRider, trackRiderLocation, currentOrder]);
+
+  const handleCancel = useCallback(async () => {
+    if (currentOrder) {
+      try {
+        setIsLoading(true);
+        await cancelOrder(currentOrder.id);
+        setCurrentOrder(null);
+      } catch (error) {
+        Alert.alert("Cancel Error", getErrorMessage(error));
+      } finally {
+        setIsLoading(false);
+      }
+    }
     setCurrentStep("INPUT");
     setPickup("");
     setDropoff("");
     setPhone("");
+  }, [currentOrder]);
+
+  const startSearching = async () => {
+    try {
+      setIsLoading(true);
+      const response = await createOrder({
+        pickup: {
+          address: pickup,
+          lat: 6.5244, // Mock Lagos Latitude
+          lng: 3.3792, // Mock Lagos Longitude
+        },
+        dropoff: {
+          address: dropoff,
+          lat: 6.455,
+          lng: 3.3941,
+        },
+        receiver: {
+          recipient_phone: phone,
+          recipient_email: "", // Optional
+        },
+      });
+
+      if (response) {
+        setCurrentOrder(response);
+        setCurrentStep("SEARCHING");
+      }
+    } catch (error) {
+      console.error("Failed to create order:", error);
+      Alert.alert("Order Error", getErrorMessage(error));
+    } finally {
+      setIsLoading(false);
+    }
   };
+
+  // Auto-cancel searching order after 3 minutes
+  useEffect(() => {
+    let timeout: ReturnType<typeof setTimeout>;
+
+    if (currentStep === "SEARCHING" && currentOrder) {
+      timeout = setTimeout(
+        () => {
+          Alert.alert(
+            "Timeout",
+            "We couldn't find a courier for you at this time. Please try again.",
+            [{ text: "OK", onPress: handleCancel }],
+          );
+        },
+        3 * 60 * 1000,
+      ); // 3 minutes
+    }
+
+    return () => {
+      if (timeout) clearTimeout(timeout);
+    };
+  }, [currentStep, currentOrder, handleCancel]);
+
+  const handleActivateOrder = async (
+    method: "cash_on_delivery" | "paystack",
+  ) => {
+    if (!currentOrder) return;
+
+    try {
+      setIsLoading(true);
+      const response = await activateOrder(currentOrder.id, {
+        payment_method: method,
+      });
+
+      if (response) {
+        setCurrentOrder(response);
+        Alert.alert("Success", "Order activated successfully!");
+        // Depending on requirements, we might stay in current view or redirect
+        // For now, let's just show success
+      }
+    } catch (error) {
+      Alert.alert("Payment Error", getErrorMessage(error));
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleAccept = () => setCurrentStep("PAYMENT");
 
   const recentLocations = [
     { id: "1", name: "Abeokuta St 8", area: "Mainland, Lagos" },
@@ -78,8 +223,11 @@ const CourierDeliverySheet = ({
   ];
 
   const selectLocation = (name: string) => {
-    if (!pickup) setPickup(name);
-    else if (!dropoff) setDropoff(name);
+    if (activeInput === "pickup") {
+      setPickup(name);
+    } else {
+      setDropoff(name);
+    }
     setIsExpanded(false);
   };
 
@@ -137,7 +285,7 @@ const CourierDeliverySheet = ({
                     placeholderTextColor="#9CA3AF"
                     value={pickup}
                     onChangeText={setPickup}
-                    autoFocus
+                    autoFocus={activeInput === "pickup"}
                     className="font-body text-black text-base"
                   />
                 </View>
@@ -155,6 +303,7 @@ const CourierDeliverySheet = ({
                     placeholderTextColor="#9CA3AF"
                     value={dropoff}
                     onChangeText={setDropoff}
+                    autoFocus={activeInput === "dropoff"}
                     className="font-body text-black text-base"
                   />
                 </View>
@@ -243,7 +392,9 @@ const CourierDeliverySheet = ({
                       Driver
                     </Text>
                     <Text className="text-xl font-heading-bold text-black">
-                      Simon Olanrewaju
+                      {currentOrder?.rider_id
+                        ? "Rider Assigned"
+                        : "Simon Olanrewaju"}
                     </Text>
                   </View>
                 </View>
@@ -267,7 +418,7 @@ const CourierDeliverySheet = ({
 
                 <View className="flex-1">
                   <TouchableOpacity
-                    onPress={handleExpand}
+                    onPress={() => handleExpand("pickup")}
                     disabled={isLocked}
                     className="mb-4 justify-center h-14 border rounded-xl border-[#D9D9D999] px-2"
                   >
@@ -281,7 +432,7 @@ const CourierDeliverySheet = ({
                   </TouchableOpacity>
 
                   <TouchableOpacity
-                    onPress={handleExpand}
+                    onPress={() => handleExpand("dropoff")}
                     disabled={isLocked}
                     className="justify-center h-14 border rounded-xl border-[#D9D9D999] px-2"
                   >
@@ -318,30 +469,37 @@ const CourierDeliverySheet = ({
               </View>
 
               {/* Vehicle Selection - Motorbike Card */}
-              {(currentStep !== "INPUT" || (pickup && dropoff && phone)) && (
-                <View className="bg-gray-50 p-5 rounded-2xl flex-row items-center justify-between mb-8">
-                  <View className="flex-row items-center">
-                    <View className="h-14 w-14 bg-white rounded-xl items-center justify-center mr-4 shadow-sm">
-                      <MaterialIcons
-                        name="directions-bike"
-                        size={32}
-                        color="#D80606"
-                      />
+              {!isKeyboardVisible &&
+                currentStep !== "INPUT" &&
+                currentStep !== "SEARCHING" &&
+                pickup &&
+                dropoff &&
+                phone && (
+                  <View className="bg-gray-50 p-5 rounded-2xl flex-row items-center justify-between mb-8">
+                    <View className="flex-row items-center">
+                      <View className="h-14 w-14 bg-white rounded-xl items-center justify-center mr-4 shadow-sm">
+                        <MaterialIcons
+                          name="directions-bike"
+                          size={32}
+                          color="#D80606"
+                        />
+                      </View>
+                      <View>
+                        <Text className="text-lg font-heading-bold text-black">
+                          Motorbike
+                        </Text>
+                        <Text className="text-sm font-body text-gray-500">
+                          12mins
+                        </Text>
+                      </View>
                     </View>
-                    <View>
-                      <Text className="text-lg font-heading-bold text-black">
-                        Motorbike
-                      </Text>
-                      <Text className="text-sm font-body text-gray-500">
-                        12mins
-                      </Text>
-                    </View>
+                    <Text className="text-xl font-heading-bold text-black">
+                      {currentOrder?.delivery_fee
+                        ? `N${Number(currentOrder.delivery_fee).toLocaleString()}`
+                        : "N12,000"}
+                    </Text>
                   </View>
-                  <Text className="text-xl font-heading-bold text-black">
-                    N12,000
-                  </Text>
-                </View>
-              )}
+                )}
 
               {/* Action Buttons */}
               <View className="flex-row">
@@ -367,7 +525,8 @@ const CourierDeliverySheet = ({
                 ) : currentStep === "PAYMENT" ? (
                   <>
                     <TouchableOpacity
-                      onPress={() => setCurrentStep("INPUT")}
+                      onPress={() => handleActivateOrder("cash_on_delivery")}
+                      disabled={isLoading}
                       className="flex-1 h-16 border-2 border-gray-200 rounded-2xl items-center justify-center mr-2"
                     >
                       <Text className="text-black font-heading-bold text-lg">
@@ -375,7 +534,8 @@ const CourierDeliverySheet = ({
                       </Text>
                     </TouchableOpacity>
                     <TouchableOpacity
-                      onPress={() => {}}
+                      onPress={() => handleActivateOrder("paystack")}
+                      disabled={isLoading}
                       className="flex-1 h-16 bg-primary rounded-2xl items-center justify-center ml-2"
                     >
                       <Text className="text-white font-heading-bold text-lg">
@@ -389,6 +549,7 @@ const CourierDeliverySheet = ({
                       currentStep === "SEARCHING" ? "Searching..." : "Continue"
                     }
                     onPress={startSearching}
+                    isLoading={isLoading}
                     className={`h-16 flex-1 rounded-2xl ${
                       pickup && dropoff && phone ? "bg-primary" : "bg-gray-200"
                     }`}

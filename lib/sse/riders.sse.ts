@@ -1,5 +1,5 @@
 import EventSource from "react-native-sse";
-import { RiderProfile } from "../actions/riders.actions";
+import { RiderRead } from "../actions/riders.actions";
 
 let riderEventSource: EventSource | null = null;
 
@@ -9,9 +9,9 @@ let riderEventSource: EventSource | null = null;
 export const connectRidersSSE = (
   token: string,
   orderId: string,
-  onRiderUpdate: (rider: RiderProfile) => void,
+  onRiderUpdate: (rider: RiderRead) => void,
 ) => {
-  const url = `${process.env.EXPO_PUBLIC_API_URL}/sse/riders?token=${token}&order_id=${orderId}`;
+  const url = `https://api.prumpt.ng/sse/riders?token=${token}&order_id=${orderId}`;
 
   riderEventSource = new EventSource(url);
 
@@ -21,7 +21,7 @@ export const connectRidersSSE = (
 
   riderEventSource.addEventListener("rider_update", (event: any) => {
     try {
-      const data: RiderProfile = JSON.parse(event.data);
+      const data: RiderRead = JSON.parse(event.data);
       onRiderUpdate(data);
     } catch (err) {
       console.error("Rider parse error", err);

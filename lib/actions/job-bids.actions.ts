@@ -1,4 +1,3 @@
-import { ApiSuccessResponse } from "@/types";
 import { apiClient } from "../client";
 
 export type JobBidStatus = "pending" | "accepted" | "rejected";
@@ -16,10 +15,8 @@ export interface JobBidResponse {
 
 // POST JOB BID
 // Place a job bid on an order (rider). Uses rider's current location.
-export const postJobBid = async (
-  orderId: string,
-): Promise<ApiSuccessResponse<JobBidResponse>> => {
-  const response = await apiClient.post<ApiSuccessResponse<JobBidResponse>>(
+export const postJobBid = async (orderId: string): Promise<JobBidResponse> => {
+  const response = await apiClient.post<JobBidResponse>(
     `/api/v1/job_bids/orders/${orderId}/bids`,
   );
 

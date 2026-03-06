@@ -1,6 +1,5 @@
 // orders.actions.ts
 
-import { ApiSuccessResponse } from "@/types";
 import { apiClient } from "../client";
 
 export type UUID = string;
@@ -79,13 +78,8 @@ export interface OrderBid {
 }
 
 // create order
-export const createOrder = async (
-  data: OrderCreate,
-): Promise<ApiSuccessResponse<OrderRead>> => {
-  const response = await apiClient.post<ApiSuccessResponse<OrderRead>>(
-    "/api/v1/orders",
-    data,
-  );
+export const createOrder = async (data: OrderCreate): Promise<OrderRead> => {
+  const response = await apiClient.post<OrderRead>("/api/v1/orders", data);
 
   return response.data;
 };
@@ -94,31 +88,24 @@ export const createOrder = async (
 export const getMyOrders = async (
   page?: number,
   page_size?: number,
-): Promise<ApiSuccessResponse<OrderRead[]>> => {
-  const response = await apiClient.get<ApiSuccessResponse<OrderRead[]>>(
-    "/api/v1/orders",
-    { params: { page, page_size } },
-  );
+): Promise<OrderRead[]> => {
+  const response = await apiClient.get<OrderRead[]>("/api/v1/orders", {
+    params: { page, page_size },
+  });
 
   return response.data;
 };
 
 // get order by id
-export const getOrderById = async (
-  id: UUID,
-): Promise<ApiSuccessResponse<OrderRead>> => {
-  const response = await apiClient.get<ApiSuccessResponse<OrderRead>>(
-    `/api/v1/orders/${id}`,
-  );
+export const getOrderById = async (id: UUID): Promise<OrderRead> => {
+  const response = await apiClient.get<OrderRead>(`/api/v1/orders/${id}`);
 
   return response.data;
 };
 
 // list order bids
-export const listOrderBids = async (
-  order_id: UUID,
-): Promise<ApiSuccessResponse<OrderBid[]>> => {
-  const response = await apiClient.get<ApiSuccessResponse<OrderBid[]>>(
+export const listOrderBids = async (order_id: UUID): Promise<OrderBid[]> => {
+  const response = await apiClient.get<OrderBid[]>(
     `/api/v1/orders/${order_id}/bids`,
   );
 
@@ -129,8 +116,8 @@ export const listOrderBids = async (
 export const acceptOrderBid = async (
   order_id: UUID,
   bid_id: UUID,
-): Promise<ApiSuccessResponse<OrderRead>> => {
-  const response = await apiClient.post<ApiSuccessResponse<OrderRead>>(
+): Promise<OrderRead> => {
+  const response = await apiClient.post<OrderRead>(
     `/api/v1/orders/${order_id}/bids/${bid_id}/accept`,
   );
 
@@ -141,8 +128,8 @@ export const acceptOrderBid = async (
 export const activateOrder = async (
   order_id: UUID,
   data: OrderActivate,
-): Promise<ApiSuccessResponse<OrderRead>> => {
-  const response = await apiClient.patch<ApiSuccessResponse<OrderRead>>(
+): Promise<OrderRead> => {
+  const response = await apiClient.patch<OrderRead>(
     `/api/v1/orders/${order_id}/activate`,
     data,
   );
@@ -152,10 +139,8 @@ export const activateOrder = async (
 
 // cancel order
 // Cancel order. Only allowed when no payment has been made.
-export const cancelOrder = async (
-  order_id: UUID,
-): Promise<ApiSuccessResponse<OrderRead>> => {
-  const response = await apiClient.post<ApiSuccessResponse<OrderRead>>(
+export const cancelOrder = async (order_id: UUID): Promise<OrderRead> => {
+  const response = await apiClient.post<OrderRead>(
     `/api/v1/orders/${order_id}/cancel`,
   );
 

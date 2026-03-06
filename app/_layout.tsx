@@ -29,6 +29,7 @@ import "./globals.css";
 
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { QueryProvider } from "@/providers/QueryProvider";
+import { RealtimeProvider } from "@/providers/RealtimeProvider";
 
 import { useAuthStore } from "@/store/auth-store";
 import { Stack, useRouter, useSegments } from "expo-router";
@@ -63,8 +64,10 @@ function RootLayoutNav() {
   return (
     <ThemeProvider value={colorScheme === "dark" ? DarkTheme : DefaultTheme}>
       <QueryProvider>
-        <Stack screenOptions={{ headerShown: false }} />
-        <StatusBar style="auto" />
+        <RealtimeProvider>
+          <Stack screenOptions={{ headerShown: false }} />
+          <StatusBar style="auto" />
+        </RealtimeProvider>
       </QueryProvider>
     </ThemeProvider>
   );

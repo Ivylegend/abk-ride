@@ -10,7 +10,7 @@ export const connectJobBidsSSE = (
   token: string,
   onJobBidUpdate: (bid: JobBidResponse) => void,
 ) => {
-  const url = `${process.env.EXPO_PUBLIC_API_URL}/sse/job-bids?token=${token}`;
+  const url = `https://api.prumpt.ng/sse/job_bids?token=${token}`;
 
   jobBidEventSource = new EventSource(url);
 

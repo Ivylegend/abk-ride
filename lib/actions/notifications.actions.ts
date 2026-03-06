@@ -28,12 +28,22 @@ export interface NotificationFull {
   updated_at?: string | null;
 }
 
-export const getNotifications = (params?: {
+export const getNotifications = async (params?: {
   page?: number;
   page_size?: number;
-}) => apiClient.get<NotificationFull[]>("/api/v1/notifications/", { params });
+}): Promise<NotificationFull[]> => {
+  const response = await apiClient.get<NotificationFull[]>(
+    "/api/v1/notifications/",
+    { params },
+  );
+  return response.data;
+};
 
-export const markNotificationAsRead = (notificationId: string) =>
-  apiClient.patch<NotificationFull>(
+export const markNotificationAsRead = async (
+  notificationId: string,
+): Promise<NotificationFull> => {
+  const response = await apiClient.patch<NotificationFull>(
     `/api/v1/notifications/${notificationId}/read`,
   );
+  return response.data;
+};

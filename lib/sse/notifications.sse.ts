@@ -23,7 +23,7 @@ export const connectNotificationsSSE = (
   token: string,
   onNotification: (notification: NotificationFull) => void,
 ) => {
-  const url = `${process.env.EXPO_PUBLIC_API_URL}/sse/notifications?token=${token}`;
+  const url = `https://api.prumpt.ng/sse/notifications?token=${token}`;
 
   eventSource = new EventSource(url);
 

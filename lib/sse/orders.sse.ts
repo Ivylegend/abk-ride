@@ -10,7 +10,7 @@ export const connectOrdersSSE = (
   token: string,
   onOrderUpdate: (order: OrderRead) => void,
 ) => {
-  const url = `${process.env.EXPO_PUBLIC_API_URL}/sse/orders?token=${token}`;
+  const url = `https://api.prumpt.ng/sse/orders?token=${token}`;
 
   orderEventSource = new EventSource(url);
 
