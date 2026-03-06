@@ -1,9 +1,8 @@
 import { getMyOrders, OrderRead } from "@/lib/actions/orders.actions";
 import { Ionicons } from "@expo/vector-icons";
 import { DrawerNavigationProp } from "@react-navigation/drawer";
-import { useNavigation as useNativeNavigation } from "@react-navigation/native";
 import { useQuery } from "@tanstack/react-query";
-import { useRouter } from "expo-router";
+import { useNavigation, useRouter } from "expo-router";
 import React, { useState } from "react";
 import {
   ActivityIndicator,
@@ -14,22 +13,9 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-const HistoryHeader = () => {
-  const navigation = useNativeNavigation<DrawerNavigationProp<any>>();
-  return (
-    <View className="flex-row items-center px-6 py-4">
-      <TouchableOpacity onPress={() => navigation.openDrawer()} className="p-1">
-        <Ionicons name="menu" size={28} color="black" />
-      </TouchableOpacity>
-      <Text className="flex-1 text-center text-xl font-heading-bold text-black mr-8">
-        Ride History
-      </Text>
-    </View>
-  );
-};
-
 export default function RideHistoryScreen() {
   const router = useRouter();
+  const navigation = useNavigation<DrawerNavigationProp<any>>();
   const [activeTab, setActiveTab] = useState<"ongoing" | "completed">(
     "ongoing",
   );
@@ -43,7 +29,7 @@ export default function RideHistoryScreen() {
     queryFn: () => getMyOrders(),
   });
 
-  const getStatusLabel = (status: string) => {
+  const getStatusLabel = (status: string): "ongoing" | "completed" => {
     switch (status) {
       case "searching":
       case "rider_assigned":
@@ -129,7 +115,18 @@ export default function RideHistoryScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-white" edges={["top"]}>
-      <HistoryHeader />
+      {/* Header */}
+      <View className="flex-row items-center px-6 py-4">
+        <TouchableOpacity
+          onPress={() => navigation.openDrawer()}
+          className="p-1"
+        >
+          <Ionicons name="menu" size={28} color="black" />
+        </TouchableOpacity>
+        <Text className="flex-1 text-center text-xl font-heading-bold text-black mr-8">
+          Ride History
+        </Text>
+      </View>
 
       {/* Tabs and Filter */}
       <View className="flex-row items-center px-6 mt-4 mb-2">
@@ -168,7 +165,7 @@ export default function RideHistoryScreen() {
           </TouchableOpacity>
         </View>
 
-        <TouchableOpacity onPress={() => setActiveTab("completed")} className="ml-auto flex-row items-center bg-gray-50 px-4 py-2 rounded-xl">
+        <TouchableOpacity className="ml-auto flex-row items-center bg-gray-50 px-4 py-2 rounded-xl">
           <Text className="text-sm font-body text-gray-500 mr-1">February</Text>
           <Ionicons name="chevron-down" size={16} color="#9CA3AF" />
         </TouchableOpacity>
