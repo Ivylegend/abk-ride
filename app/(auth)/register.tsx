@@ -52,6 +52,14 @@ const NIGERIAN_STATES = [
 export default function RegisterScreen() {
   const router = useRouter();
 
+  const handleBack = () => {
+    if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace("/splash");
+    }
+  };
+
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [phone, setPhone] = useState("");
@@ -104,7 +112,7 @@ export default function RegisterScreen() {
 
   return (
     <Container contentContainerClassName="py-4">
-      <TouchableOpacity onPress={() => router.back()} className="mb-6">
+      <TouchableOpacity onPress={handleBack} className="mb-6">
         <Ionicons name="chevron-back" size={24} color="black" />
       </TouchableOpacity>
 
