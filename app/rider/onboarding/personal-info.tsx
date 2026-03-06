@@ -32,10 +32,29 @@ export default function PersonalInfoScreen() {
   const [isResolving, setIsResolving] = useState(false);
   const [showBankModal, setShowBankModal] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const [bankPage, setBankPage] = useState(1);
+  const BANKS_PER_PAGE = 50;
 
-  const filteredBanks = banksData.data.filter((bank) =>
-    bank.name.toLowerCase().includes(searchQuery.toLowerCase()),
-  );
+  const filteredBanks = React.useMemo(() => {
+    return banksData.data.filter((bank) =>
+      bank.name.toLowerCase().includes(searchQuery.toLowerCase()),
+    );
+  }, [searchQuery]);
+
+  const displayedBanks = React.useMemo(() => {
+    return filteredBanks.slice(0, bankPage * BANKS_PER_PAGE);
+  }, [filteredBanks, bankPage]);
+
+  // Reset page when search query changes
+  useEffect(() => {
+    setBankPage(1);
+  }, [searchQuery]);
+
+  const loadMoreBanks = () => {
+    if (displayedBanks.length < filteredBanks.length) {
+      setBankPage((prev) => prev + 1);
+    }
+  };
 
   const isFormValid =
     data.nin.trim() !== "" &&
@@ -49,18 +68,17 @@ export default function PersonalInfoScreen() {
       const resolve = async () => {
         try {
           setIsResolving(true);
-          const res = await resolveBankAccount(
-            data.accountNumber,
-            data.bankCode,
-          );
+          const res = await resolveBankAccount(data.accountNumber, "001");
           if (res.status) {
             updateData({ accountName: res.data.account_name });
           }
-        } catch {
+        } catch (error) {
+          console.error("Account resolution failed:", error);
+          const message = getErrorMessage(error);
           updateData({ accountName: "" });
           Alert.alert(
             "Error",
-            "Could not resolve account name. Check details.",
+            message || "Could not resolve account name. Check details.",
           );
         } finally {
           setIsResolving(false);
@@ -83,15 +101,17 @@ export default function PersonalInfoScreen() {
 
     try {
       setIsLoading(true);
-      await createRiderProfile({
+      const res = await createRiderProfile({
         vehicle_type: data.vehicleType,
         nin: data.nin,
         settlement_bank: data.settlementBank,
         account_number: data.accountNumber,
       });
+      console.log(res);
       router.push("/rider/onboarding/vehicle-info");
     } catch (error) {
       Alert.alert("Error", getErrorMessage(error));
+      console.log(error);
     } finally {
       setIsLoading(false);
     }
@@ -229,9 +249,11 @@ export default function PersonalInfoScreen() {
           </View>
 
           <FlatList
-            data={filteredBanks}
+            data={displayedBanks}
             keyExtractor={(item) => `${item.id}-${item.code}-${item.slug}`}
             contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 40 }}
+            onEndReached={loadMoreBanks}
+            onEndReachedThreshold={0.5}
             renderItem={({ item }) => (
               <TouchableOpacity
                 onPress={() => {

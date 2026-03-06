@@ -12,6 +12,9 @@ export interface RiderDetail {
   account: CurrentUser;
   vehicle_type: VehicleType;
   plate_number: string | null;
+  vehicle_brand: string | null;
+  vehicle_model: string | null;
+  vehicle_color: string | null;
   nin: string | null;
   kyc_status: KYCStatus;
   kyc_json_response: object | null;
@@ -30,6 +33,12 @@ export interface RiderDetail {
   is_available: boolean;
   current_lat: number | null;
   current_lng: number | null;
+  vehicle_image: {
+    id: number;
+    key: string;
+    alt_text: string;
+    url: string;
+  };
   created_at: string;
   updated_at: string;
 }
@@ -63,6 +72,9 @@ export interface RiderRead {
   account: CurrentUser;
   vehicle_type: VehicleType;
   plate_number: string | null;
+  vehicle_brand: string | null;
+  vehicle_model: string | null;
+  vehicle_color: string | null;
   kyc_status: KYCStatus;
   avg_rating: number;
   is_available: boolean;
