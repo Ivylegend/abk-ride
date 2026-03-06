@@ -1,13 +1,24 @@
 import Button from "@/components/ui/button";
 import Container from "@/components/ui/container";
 import Input from "@/components/ui/input";
+import banksData from "@/constants/banks.json";
+import { resolveBankAccount } from "@/lib/actions/payment.actions";
 import { createRiderProfile, VehicleType } from "@/lib/actions/riders.actions";
 import { getErrorMessage } from "@/lib/client";
 import { useRiderOnboarding } from "@/store/use-rider-onboarding";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import React, { useState } from "react";
-import { Alert, Text, TouchableOpacity, View } from "react-native";
+import React, { useEffect, useState } from "react";
+import {
+  ActivityIndicator,
+  Alert,
+  FlatList,
+  Modal,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 const vehicleTypes: { label: string; value: VehicleType }[] = [
   { label: "Motorcycle", value: "motorcycle" },
@@ -18,15 +29,55 @@ export default function PersonalInfoScreen() {
   const router = useRouter();
   const { data, updateData } = useRiderOnboarding();
   const [isLoading, setIsLoading] = useState(false);
+  const [isResolving, setIsResolving] = useState(false);
+  const [showBankModal, setShowBankModal] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+
+  const filteredBanks = banksData.data.filter((bank) =>
+    bank.name.toLowerCase().includes(searchQuery.toLowerCase()),
+  );
 
   const isFormValid =
     data.nin.trim() !== "" &&
     data.settlementBank.trim() !== "" &&
-    data.accountNumber.trim() !== "";
+    data.accountNumber.length === 10 &&
+    data.accountName !== "";
+
+  // Auto-resolve account number
+  useEffect(() => {
+    if (data.accountNumber.length === 10 && data.bankCode) {
+      const resolve = async () => {
+        try {
+          setIsResolving(true);
+          const res = await resolveBankAccount(
+            data.accountNumber,
+            data.bankCode,
+          );
+          if (res.status) {
+            updateData({ accountName: res.data.account_name });
+          }
+        } catch {
+          updateData({ accountName: "" });
+          Alert.alert(
+            "Error",
+            "Could not resolve account name. Check details.",
+          );
+        } finally {
+          setIsResolving(false);
+        }
+      };
+      resolve();
+    } else {
+      updateData({ accountName: "" });
+    }
+  }, [data.accountNumber, data.bankCode, updateData]);
 
   const handleSubmit = async () => {
     if (!isFormValid) {
-      Alert.alert("Missing Fields", "Please fill in all required fields.");
+      Alert.alert(
+        "Error",
+        "Please complete the form and validate your account.",
+      );
       return;
     }
 
@@ -51,7 +102,6 @@ export default function PersonalInfoScreen() {
       <TouchableOpacity onPress={() => router.back()} className="mb-6">
         <Ionicons name="chevron-back" size={24} color="black" />
       </TouchableOpacity>
-
       <Text
         className="mb-2 text-xl font-heading-bold text-gray-900"
         style={{ fontFamily: "NunitoSans_700Bold", fontSize: 20 }}
@@ -61,7 +111,6 @@ export default function PersonalInfoScreen() {
       <Text className="mb-8 text-sm font-body text-gray-500">
         Fill in your details to create your rider profile
       </Text>
-
       {/* Vehicle Type Selector */}
       <View className="mb-6">
         <Text className="text-sm font-body-semibold text-gray-700 mb-3">
@@ -91,7 +140,6 @@ export default function PersonalInfoScreen() {
           ))}
         </View>
       </View>
-
       {/* NIN */}
       <Input
         label="NIN Number"
@@ -100,24 +148,50 @@ export default function PersonalInfoScreen() {
         onChangeText={(val) => updateData({ nin: val })}
         keyboardType="numeric"
       />
-
-      {/* Settlement Bank */}
-      <Input
-        label="Settlement Bank"
-        placeholder="Enter your bank name"
-        value={data.settlementBank}
-        onChangeText={(val) => updateData({ settlementBank: val })}
-      />
-
+      {/* Bank Selection */}
+      <Text className="text-sm font-body-semibold text-gray-700 mb-1">
+        Settlement Bank
+      </Text>
+      <TouchableOpacity
+        onPress={() => setShowBankModal(true)}
+        className="h-14 bg-gray-50 border border-gray-200 rounded-xl px-4 flex-row items-center justify-between mb-4"
+      >
+        <Text
+          className={`text-base font-body ${
+            data.settlementBank ? "text-gray-900" : "text-gray-400"
+          }`}
+        >
+          {data.settlementBank || "Select Bank"}
+        </Text>
+        <Ionicons name="chevron-down" size={20} color="#9CA3AF" />
+      </TouchableOpacity>
       {/* Account Number */}
-      <Input
-        label="Account Number"
-        placeholder="Enter your account number"
-        value={data.accountNumber}
-        onChangeText={(val) => updateData({ accountNumber: val })}
-        keyboardType="numeric"
-      />
-
+      <View>
+        <Input
+          label="Account Number"
+          placeholder="Enter your account number"
+          value={data.accountNumber}
+          onChangeText={(val) => updateData({ accountNumber: val })}
+          keyboardType="numeric"
+          maxLength={10}
+        />
+        {isResolving && (
+          <View className="absolute right-4 top-10">
+            <ActivityIndicator size="small" color="#D80606" />
+          </View>
+        )}
+      </View>
+      {/* Account Name */}
+      {data.accountName !== "" && (
+        <View className="bg-green-50 p-4 rounded-xl mb-4 border border-green-100">
+          <Text className="text-xs text-green-600 font-body-semibold uppercase mb-1">
+            Account Name
+          </Text>
+          <Text className="text-base font-heading-bold text-green-700">
+            {data.accountName}
+          </Text>
+        </View>
+      )}
       <View className="mt-8">
         <Button
           title="Create Rider Profile"
@@ -132,6 +206,52 @@ export default function PersonalInfoScreen() {
           }}
         />
       </View>
+
+      {/* Bank Modal */}
+      <Modal visible={showBankModal} animationType="slide">
+        <SafeAreaView className="flex-1 bg-white pt-0">
+          <View className="flex-row items-center px-6 mb-6">
+            <TouchableOpacity onPress={() => setShowBankModal(false)}>
+              <Ionicons name="close" size={28} color="black" />
+            </TouchableOpacity>
+            <Text className="flex-1 text-center text-xl font-heading-bold">
+              Select Bank
+            </Text>
+          </View>
+
+          <View className="px-6 mb-4">
+            <Input
+              placeholder="Search banks..."
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+              autoFocus
+            />
+          </View>
+
+          <FlatList
+            data={filteredBanks}
+            keyExtractor={(item) => `${item.id}-${item.code}-${item.slug}`}
+            contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 40 }}
+            renderItem={({ item }) => (
+              <TouchableOpacity
+                onPress={() => {
+                  updateData({
+                    settlementBank: item.name,
+                    bankCode: item.code,
+                  });
+                  setShowBankModal(false);
+                  setSearchQuery("");
+                }}
+                className="py-4 border-b border-gray-100"
+              >
+                <Text className="text-base font-body text-gray-900">
+                  {item.name}
+                </Text>
+              </TouchableOpacity>
+            )}
+          />
+        </SafeAreaView>
+      </Modal>
     </Container>
   );
 }

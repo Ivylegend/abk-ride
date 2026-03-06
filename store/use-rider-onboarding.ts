@@ -6,7 +6,9 @@ interface RiderOnboardingData {
   vehicleType: VehicleType;
   nin: string;
   settlementBank: string;
+  bankCode: string;
   accountNumber: string;
+  accountName: string;
 
   // Step 2: Vehicle Info
   vehiclePicture: string | null;
@@ -26,7 +28,9 @@ const initialData: RiderOnboardingData = {
   vehicleType: "motorcycle",
   nin: "",
   settlementBank: "",
+  bankCode: "",
   accountNumber: "",
+  accountName: "",
   vehiclePicture: null,
   licensePlate: "",
   vehicleColor: "",
