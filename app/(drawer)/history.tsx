@@ -1,8 +1,16 @@
+import { getMyOrders, OrderRead } from "@/lib/actions/orders.actions";
 import { Ionicons } from "@expo/vector-icons";
 import { DrawerNavigationProp } from "@react-navigation/drawer";
+import { useQuery } from "@tanstack/react-query";
 import { useNavigation, useRouter } from "expo-router";
 import React, { useState } from "react";
-import { FlatList, Text, TouchableOpacity, View } from "react-native";
+import {
+  ActivityIndicator,
+  FlatList,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function RideHistoryScreen() {
@@ -12,44 +20,36 @@ export default function RideHistoryScreen() {
     "ongoing",
   );
 
-  const historyData = [
-    {
-      id: "1",
-      address: "54 Lambo Joseph Street, Lagos",
-      date: "23 Dec 2026",
-      time: "7:23",
-      price: "N12,000",
-      status: "ongoing",
-    },
-    {
-      id: "2",
-      address: "54 Lambo Joseph Street, Lagos",
-      date: "23 Dec 2026",
-      time: "7:23",
-      price: "N12,000",
-      status: "ongoing",
-    },
-    {
-      id: "3",
-      address: "54 Lambo Joseph Street, Lagos",
-      date: "23 Dec 2026",
-      time: "7:23",
-      price: "N12,000",
-      status: "completed",
-    },
-    {
-      id: "4",
-      address: "54 Lambo Joseph Street, Lagos",
-      date: "23 Dec 2026",
-      time: "7:23",
-      price: "N12,000",
-      status: "completed",
-    },
-  ];
+  const {
+    data: orders = [],
+    isLoading,
+    refetch,
+  } = useQuery({
+    queryKey: ["orders"],
+    queryFn: () => getMyOrders(),
+  });
 
-  const filteredData = historyData.filter((item) => item.status === activeTab);
+  const getStatusLabel = (status: string) => {
+    switch (status) {
+      case "searching":
+      case "rider_assigned":
+      case "accepted":
+      case "picked_up":
+      case "in_transit":
+        return "ongoing";
+      case "delivered":
+      case "cancelled":
+        return "completed";
+      default:
+        return "ongoing";
+    }
+  };
 
-  const renderItem = ({ item }: { item: (typeof historyData)[0] }) => (
+  const filteredData = orders.filter(
+    (order) => getStatusLabel(order.status) === activeTab,
+  );
+
+  const renderItem = ({ item }: { item: OrderRead }) => (
     <TouchableOpacity
       className="flex-row items-center px-6 py-5 border-b border-gray-50"
       onPress={() => router.push(`/history/${item.id}`)}
@@ -63,13 +63,17 @@ export default function RideHistoryScreen() {
           numberOfLines={2}
           style={{ fontFamily: "NunitoSans_700Bold", fontSize: 14 }}
         >
-          {item.address}
+          {item.dropoff_address}
         </Text>
         <Text
           className="text-xs font-body text-[#00000080] mt-1"
           style={{ fontFamily: "NunitoSans_500Medium", fontSize: 12 }}
         >
-          {item.date} • {item.time}
+          {new Date(item.created_at).toLocaleDateString()} •{" "}
+          {new Date(item.created_at).toLocaleTimeString([], {
+            hour: "2-digit",
+            minute: "2-digit",
+          })}
         </Text>
       </View>
       <View className="items-end">
@@ -77,20 +81,32 @@ export default function RideHistoryScreen() {
           className="text-sm font-heading-bold text-black"
           style={{ fontFamily: "NunitoSans_700Bold", fontSize: 16 }}
         >
-          {item.price}
+          {item.total_amount
+            ? `N${Number(item.total_amount).toLocaleString()}`
+            : item.delivery_fee
+              ? `N${Number(item.delivery_fee).toLocaleString()}`
+              : "N0"}
         </Text>
-        {item.status === "ongoing" ? (
+        {getStatusLabel(item.status) === "ongoing" ? (
           <View className="bg-[#A7EB0733] px-2 py-0.5 rounded-full mt-1">
             <Text
-              className="text-[10px] text-[#FFCC00] font-body-bold"
+              className="text-[10px] text-[#A7EB07] font-body-bold"
               style={{ fontFamily: "NunitoSans_600SemiBold", fontSize: 12 }}
             >
-              Ongoing
+              {item.status.charAt(0).toUpperCase() + item.status.slice(1)}
             </Text>
           </View>
         ) : (
           <TouchableOpacity className="mt-1">
-            <Ionicons name="refresh" size={18} color="#D80606" />
+            <Ionicons
+              name={
+                item.status === "cancelled"
+                  ? "close-circle"
+                  : "checkmark-circle"
+              }
+              size={18}
+              color={item.status === "cancelled" ? "#D80606" : "#A7EB07"}
+            />
           </TouchableOpacity>
         )}
       </View>
@@ -155,12 +171,25 @@ export default function RideHistoryScreen() {
         </TouchableOpacity>
       </View>
 
-      <FlatList
-        data={filteredData}
-        keyExtractor={(item) => item.id}
-        renderItem={renderItem}
-        contentContainerStyle={{ paddingBottom: 20 }}
-      />
+      {isLoading ? (
+        <View className="flex-1 items-center justify-center">
+          <ActivityIndicator size="large" color="#D80606" />
+        </View>
+      ) : (
+        <FlatList
+          data={filteredData}
+          keyExtractor={(item) => item.id}
+          renderItem={renderItem}
+          onRefresh={refetch}
+          refreshing={isLoading}
+          contentContainerStyle={{ paddingBottom: 20 }}
+          ListEmptyComponent={
+            <View className="flex-1 items-center justify-center mt-20">
+              <Text className="text-gray-400 font-body">No orders found</Text>
+            </View>
+          }
+        />
+      )}
     </SafeAreaView>
   );
 }

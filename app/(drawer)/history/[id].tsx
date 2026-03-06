@@ -1,30 +1,78 @@
+import { getOrderById } from "@/lib/actions/orders.actions";
 import { Ionicons } from "@expo/vector-icons";
+import { useQuery } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React from "react";
-import { ScrollView, Text, TouchableOpacity, View } from "react-native";
+import {
+  ActivityIndicator,
+  ScrollView,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function OrderDetailsScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams();
 
-  // Mock checking if it's ongoing or completed based on ID
-  const isOngoing = id === "1" || id === "2";
+  const { data: order, isLoading } = useQuery({
+    queryKey: ["order", id],
+    queryFn: () => getOrderById(id as string),
+    enabled: !!id,
+  });
+
+  if (isLoading) {
+    return (
+      <SafeAreaView className="flex-1 bg-white items-center justify-center">
+        <ActivityIndicator size="large" color="#D80606" />
+      </SafeAreaView>
+    );
+  }
+
+  if (!order) {
+    return (
+      <SafeAreaView className="flex-1 bg-white items-center justify-center">
+        <Text className="text-gray-500 font-body">Order not found</Text>
+        <TouchableOpacity onPress={() => router.back()} className="mt-4">
+          <Text className="text-primary font-body-bold">Go Back</Text>
+        </TouchableOpacity>
+      </SafeAreaView>
+    );
+  }
+
+  const isOngoing = [
+    "searching",
+    "rider_assigned",
+    "accepted",
+    "picked_up",
+    "in_transit",
+  ].includes(order.status);
 
   return (
     <SafeAreaView className="flex-1 bg-white" edges={["top"]}>
       {/* Header */}
       <View className="flex-row items-center px-6 py-4">
-        <TouchableOpacity onPress={() => router.back()} className="p-1">
+        <TouchableOpacity
+          onPress={() => router.push("/history")}
+          className="p-1"
+        >
           <Ionicons name="chevron-back" size={28} color="black" />
         </TouchableOpacity>
         <View className="flex-1 items-center">
-          <Text className="text-xl font-heading-bold text-black">
-            Deliver with Ayodele
+          <Text
+            className="text-xl font-heading-bold text-black text-center"
+            numberOfLines={1}
+          >
+            {isOngoing ? "Ongoing Delivery" : "Order Summary"}
           </Text>
           <Text className="text-xs font-body text-gray-500">
-            Fri, 20 Feb 2026
+            {new Date(order.created_at).toLocaleDateString("en-GB", {
+              day: "numeric",
+              month: "short",
+              year: "numeric",
+            })}
           </Text>
         </View>
         <View className="h-10 w-10 rounded-full overflow-hidden bg-gray-100">
@@ -54,21 +102,40 @@ export default function OrderDetailsScreen() {
             </View>
             <View className="flex-1">
               <View className="flex-row justify-between mb-8">
-                <Text className="text-lg font-body-semibold text-black">
-                  Abeokuta St 8
+                <Text
+                  className="text-lg font-body-semibold text-black flex-1 mr-2"
+                  numberOfLines={2}
+                >
+                  {order.pickup_address}
                 </Text>
-                <Text className="text-sm font-body text-gray-400">11:19</Text>
+                <Text className="text-sm font-body text-gray-400">
+                  {new Date(order.created_at).toLocaleTimeString([], {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  })}
+                </Text>
               </View>
               <View className="flex-row justify-between items-center">
-                <Text className="text-lg font-body-semibold text-black">
-                  University Of Lagos, Akoka
+                <Text
+                  className="text-lg font-body-semibold text-black flex-1 mr-2"
+                  numberOfLines={2}
+                >
+                  {order.dropoff_address}
                 </Text>
                 <View className="items-end">
-                  <Text className="text-sm font-body text-gray-400">12:05</Text>
+                  <Text className="text-sm font-body text-gray-400">
+                    {order.delivered_at
+                      ? new Date(order.delivered_at).toLocaleTimeString([], {
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })
+                      : "--:--"}
+                  </Text>
                   {isOngoing && (
-                    <View className="bg-[#FFFCE4] px-2 py-0.5 rounded-full mt-1">
-                      <Text className="text-[10px] text-[#F9BF03] font-body-bold">
-                        Ongoing
+                    <View className="bg-[#A7EB0733] px-2 py-0.5 rounded-full mt-1">
+                      <Text className="text-[10px] text-[#A7EB07] font-body-bold">
+                        {order.status.charAt(0).toUpperCase() +
+                          order.status.slice(1)}
                       </Text>
                     </View>
                   )}
@@ -83,20 +150,26 @@ export default function OrderDetailsScreen() {
         {/* Payment */}
         <View className="px-6 mt-6">
           <Text className="text-xl font-heading-bold text-black mb-4">
-            Payment
+            Payment{" "}
+            {order.payment_method
+              ? `(${order.payment_method.replace(/_/g, " ")})`
+              : ""}
           </Text>
           <View className="flex-row justify-between mb-4">
             <Text className="text-sm font-body text-gray-500">
-              Delivery Free
+              Delivery Fee
             </Text>
             <Text className="text-sm font-body-semibold text-black">
-              N5,890.72
+              N{Number(order.delivery_fee || 0).toLocaleString()}
             </Text>
           </View>
           <View className="flex-row justify-between">
             <Text className="text-lg font-heading-bold text-black">Total</Text>
             <Text className="text-lg font-heading-bold text-black">
-              N5,890.72
+              N
+              {Number(
+                order.total_amount || order.delivery_fee || 0,
+              ).toLocaleString()}
             </Text>
           </View>
         </View>
@@ -111,7 +184,12 @@ export default function OrderDetailsScreen() {
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity
-                onPress={() => router.push("/history/track")}
+                onPress={() =>
+                  router.push({
+                    pathname: "/history/track",
+                    params: { orderId: order.id },
+                  })
+                }
                 className="h-16 bg-gray-50 rounded-2xl items-center justify-center"
               >
                 <Text className="text-black font-heading-bold text-lg">

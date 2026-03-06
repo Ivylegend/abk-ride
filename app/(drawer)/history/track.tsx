@@ -1,11 +1,41 @@
+import { getOrderById } from "@/lib/actions/orders.actions";
 import { Ionicons } from "@expo/vector-icons";
+import { useQuery } from "@tanstack/react-query";
 import { Image } from "expo-image";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import React from "react";
-import { Text, TouchableOpacity, View } from "react-native";
+import { ActivityIndicator, Text, TouchableOpacity, View } from "react-native";
 
 export default function TrackOrderScreen() {
   const router = useRouter();
+  const { orderId } = useLocalSearchParams();
+
+  const { data: order, isLoading } = useQuery({
+    queryKey: ["order", orderId],
+    queryFn: () => getOrderById(orderId as string),
+    enabled: !!orderId,
+  });
+
+  if (isLoading) {
+    return (
+      <View className="flex-1 bg-white items-center justify-center">
+        <ActivityIndicator size="large" color="#D80606" />
+      </View>
+    );
+  }
+
+  if (!order) {
+    return (
+      <View className="flex-1 bg-white items-center justify-center">
+        <Text className="text-gray-500 font-body">
+          Order track data not found
+        </Text>
+        <TouchableOpacity onPress={() => router.back()} className="mt-4">
+          <Text className="text-primary font-body-bold">Go Back</Text>
+        </TouchableOpacity>
+      </View>
+    );
+  }
 
   return (
     <View className="flex-1 bg-white">
@@ -37,7 +67,7 @@ export default function TrackOrderScreen() {
             className="text-sm font-body text-black bg-white/80 px-3 rounded-full"
             style={{ fontFamily: "NunitoSans_500Medium", fontSize: 16 }}
           >
-            #7998987
+            #{order.id.slice(0, 8)}
           </Text>
         </View>
       </View>
@@ -56,7 +86,9 @@ export default function TrackOrderScreen() {
             <View>
               <Text className="text-sm font-body text-gray-500">Rider</Text>
               <Text className="text-xl font-heading-bold text-black">
-                Simon Olanrewaju
+                {order.rider_id
+                  ? `Rider ${order.rider_id.split("-")[0]}`
+                  : "Searching..."}
               </Text>
             </View>
           </View>
@@ -68,7 +100,7 @@ export default function TrackOrderScreen() {
         {/* Yellow Progress Card */}
         <View className="bg-[#FFD700] p-6 rounded-[32px] mb-8">
           <Text className="text-xl font-heading-bold text-black">
-            Order ID: #80999000
+            Order Status: {order.status.toUpperCase()}
           </Text>
           <View className="h-[1px] bg-black/10 my-4" />
 
@@ -106,10 +138,13 @@ export default function TrackOrderScreen() {
         <View className="space-y-4">
           <View className="flex-row items-center mb-4">
             <View className="h-8 w-8 rounded-full bg-blue-700 items-center justify-center border-4 border-blue-100 mr-4">
-              <View className="h-1 w-1 rounded-full bg-white" />
+              <View className="h-1 s-1 rounded-full bg-white" />
             </View>
-            <Text className="text-lg font-body-semibold text-black">
-              Abeokuta St 8
+            <Text
+              className="text-lg font-body-semibold text-black flex-1"
+              numberOfLines={1}
+            >
+              {order.pickup_address}
             </Text>
           </View>
 
@@ -117,15 +152,18 @@ export default function TrackOrderScreen() {
             <View className="h-8 w-8 rounded-full bg-oliveGreen items-center justify-center border-4 border-green-100 mr-4">
               <View className="h-1 w-1 rounded-full bg-white" />
             </View>
-            <Text className="text-lg font-body-semibold text-black">
-              University Of Lagos, Akoka
+            <Text
+              className="text-lg font-body-semibold text-black flex-1"
+              numberOfLines={1}
+            >
+              {order.dropoff_address}
             </Text>
           </View>
 
           <View className="flex-row items-center pt-2">
             <Ionicons name="call" size={24} color="black" className="mr-5" />
             <Text className="text-lg font-body-semibold text-black">
-              0818489093
+              {order.recipient_phone}
             </Text>
           </View>
         </View>
