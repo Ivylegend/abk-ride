@@ -59,7 +59,7 @@ export default function LegalInfoScreen() {
             <Ionicons name="add" size={32} color="black" />
           )}
         </TouchableOpacity>
-        <Text className="text-gray-500 text-xs text-black">Upload Nin</Text>
+        <Text className="text-xs text-black">Upload Nin</Text>
       </View>
 
       <View>

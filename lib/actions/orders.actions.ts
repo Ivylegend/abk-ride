@@ -77,6 +77,25 @@ export interface OrderBid {
   updated_at: string;
 }
 
+export interface PreviewDeliveryPriceInput {
+  pickup: {
+    address: string;
+    lat: number;
+    lng: number;
+  };
+  dropoff: {
+    address: string;
+    lat: number;
+    lng: number;
+  };
+}
+
+export interface PreviewDeliveryPriceResponse {
+  distance_km: number;
+  delivery_fee: string;
+  total_amount: string;
+}
+
 // create order
 export const createOrder = async (data: OrderCreate): Promise<OrderRead> => {
   const response = await apiClient.post<OrderRead>("/api/v1/orders", data);
@@ -142,6 +161,18 @@ export const activateOrder = async (
 export const cancelOrder = async (order_id: UUID): Promise<OrderRead> => {
   const response = await apiClient.post<OrderRead>(
     `/api/v1/orders/${order_id}/cancel`,
+  );
+
+  return response.data;
+};
+
+// Post preview delivery price
+export const previewDeliveryPrice = async (
+  data: PreviewDeliveryPriceInput,
+): Promise<PreviewDeliveryPriceResponse> => {
+  const response = await apiClient.post<PreviewDeliveryPriceResponse>(
+    "/api/v1/orders/preview-delivery-price",
+    data,
   );
 
   return response.data;

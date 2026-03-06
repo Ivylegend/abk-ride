@@ -5,6 +5,8 @@ import {
   listOrderBids,
   OrderBid,
   OrderRead,
+  previewDeliveryPrice,
+  PreviewDeliveryPriceResponse,
 } from "@/lib/actions/orders.actions";
 import { getErrorMessage } from "@/lib/client";
 import { useRealtime } from "@/providers/RealtimeProvider";
@@ -54,6 +56,28 @@ const CourierDeliverySheet = ({
     "pickup",
   );
   const [orderBids, setOrderBids] = useState<OrderBid[]>([]);
+  const [deliveryPreview, setDeliveryPreview] =
+    useState<PreviewDeliveryPriceResponse | null>(null);
+
+  // Sync Price Preview
+  useEffect(() => {
+    if (pickup && dropoff && currentStep === "READY") {
+      const getPreview = async () => {
+        try {
+          const preview = await previewDeliveryPrice({
+            pickup: { address: pickup, lat: 6.5244, lng: 3.3792 },
+            dropoff: { address: dropoff, lat: 6.455, lng: 3.3941 },
+          });
+          setDeliveryPreview(preview);
+        } catch (error) {
+          console.error("Failed to get delivery preview:", error);
+        }
+      };
+      getPreview();
+    } else {
+      setDeliveryPreview(null);
+    }
+  }, [pickup, dropoff, currentStep]);
 
   // Keyboard listeners
   useEffect(() => {
@@ -89,6 +113,7 @@ const CourierDeliverySheet = ({
     setDropoff("");
     setPhone("");
     trackRiderLocation(null);
+    setDeliveryPreview(null);
   }, [trackRiderLocation]);
 
   // Customer Logic: Sync real-time bids and order status
@@ -268,6 +293,7 @@ const CourierDeliverySheet = ({
               setPhone={setPhone}
               orderBids={orderBids}
               currentOrder={currentOrder}
+              deliveryPreview={deliveryPreview}
               isLoading={isLoading}
               isKeyboardVisible={isKeyboardVisible}
               onExpand={(field) => {

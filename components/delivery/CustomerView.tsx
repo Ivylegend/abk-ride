@@ -1,4 +1,8 @@
-import { OrderBid, OrderRead } from "@/lib/actions/orders.actions";
+import {
+  OrderBid,
+  OrderRead,
+  PreviewDeliveryPriceResponse,
+} from "@/lib/actions/orders.actions";
 import { Ionicons, MaterialIcons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import React from "react";
@@ -20,6 +24,7 @@ interface CustomerViewProps {
   setPhone: (val: string) => void;
   orderBids: OrderBid[];
   currentOrder: OrderRead | null;
+  deliveryPreview: PreviewDeliveryPriceResponse | null;
   isLoading: boolean;
   isKeyboardVisible: boolean;
   onExpand: (field: "pickup" | "dropoff") => void;
@@ -39,6 +44,7 @@ const CustomerView = ({
   setPhone,
   orderBids,
   currentOrder,
+  deliveryPreview,
   isLoading,
   isKeyboardVisible,
   onExpand,
@@ -221,14 +227,18 @@ const CustomerView = ({
                     Motorbike
                   </Text>
                   <Text className="text-sm font-body text-gray-500">
-                    12mins
+                    {deliveryPreview
+                      ? `${deliveryPreview.distance_km.toFixed(1)}km`
+                      : "12mins"}
                   </Text>
                 </View>
               </View>
               <Text className="text-xl font-heading-bold text-black">
                 {currentOrder?.delivery_fee
                   ? `N${Number(currentOrder.delivery_fee).toLocaleString()}`
-                  : "N12,000"}
+                  : deliveryPreview
+                    ? `N${Number(deliveryPreview.delivery_fee).toLocaleString()}`
+                    : "N12,000"}
               </Text>
             </View>
           )}
