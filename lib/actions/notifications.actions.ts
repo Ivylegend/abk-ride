@@ -1,13 +1,31 @@
 import { apiClient } from "../client";
 
+export type NotificationChannel = "email" | "sms" | "push";
+
+export type NotificationType = "info" | "success" | "warning" | "error";
+
 export interface NotificationFull {
   id: string;
+
+  type?: NotificationType;
+
+  channel?: NotificationChannel;
+
   title: string;
+
   message: string;
-  type?: "info" | "success" | "warning" | "error";
-  channel?: "email" | "sms" | "push";
+
+  action_url?: string | null;
+
   is_read?: boolean;
+
+  sent_at?: string | null;
+
+  read_at?: string | null;
+
   created_at: string;
+
+  updated_at?: string | null;
 }
 
 export const getNotifications = (params?: {

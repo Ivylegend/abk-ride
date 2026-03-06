@@ -20,7 +20,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 const SettingsScreen = () => {
   const queryClient = useQueryClient();
   const navigation = useNavigation<DrawerNavigationProp<any>>();
-  const { user, setUser, clearAuth } = useAuthStore();
+  const { user, clearAuth } = useAuthStore();
   const [uploading, setUploading] = useState(false);
 
   const handleLogout = () => {
@@ -59,12 +59,7 @@ const SettingsScreen = () => {
           type,
         } as any);
 
-        const res = await updateProfileImage(formData);
-
-        if (user) {
-          // Merge old user state perfectly with new data without dropping state fields
-          setUser({ ...user, ...res.data } as any);
-        }
+        await updateProfileImage(formData);
 
         queryClient.invalidateQueries({ queryKey: ["current-user"] });
 

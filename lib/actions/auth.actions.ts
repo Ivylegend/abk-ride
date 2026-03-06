@@ -83,6 +83,21 @@ export interface LoginResponseData {
   user: LoginUser;
 }
 
+export interface UpdateUserResponseData {
+  id: string;
+  role: string;
+  first_name: string;
+  last_name: string;
+  state: string | null;
+  email: string | null;
+  phone_number: string | null;
+  status: string;
+  last_login_at: string;
+  created_at: string;
+  updated_at: string;
+  image?: ImageData | null;
+}
+
 // =====================
 // Actions
 // =====================
@@ -113,20 +128,6 @@ export const getCurrentUser = async (): Promise<
   return response.data;
 };
 
-export interface UpdateUserResponseData {
-  id: string;
-  role: string;
-  first_name: string;
-  last_name: string;
-  state: string | null;
-  email: string | null;
-  phone_number: string | null;
-  status: string;
-  last_login_at: string;
-  created_at: string;
-  updated_at: string;
-  image?: ImageData | null;
-}
 
 export const updateProfileImage = async (
   formData: FormData,
