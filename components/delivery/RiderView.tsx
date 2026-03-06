@@ -29,21 +29,9 @@ const RiderView = ({
   onPickupComplete,
   onDropoffComplete,
 }: RiderViewProps) => {
-  const [isOnline, setIsOnline] = useState(false);
+  const [activeStep, setActiveStep] = useState<RiderStep>("OFFLINE");
 
-  // For demo/UI development, if no real order, show stats if online
-  // If we have an order, show the specific step
-  const getStep = (): RiderStep => {
-    if (!isOnline) return "OFFLINE";
-    if (!currentOrder) return "ONLINE";
-    if (currentOrder.status === "searching") return "INCOMING";
-    if (currentOrder.status === "rider_assigned") return "ACCEPTED";
-    if (currentOrder.status === "at_pickup") return "ARRIVED";
-    if (currentOrder.status === "in_transit") return "PICKED_UP";
-    return "ONLINE";
-  };
-
-  const step = getStep();
+  const step = activeStep;
 
   if (step === "OFFLINE" || step === "ONLINE") {
     return (
@@ -65,15 +53,21 @@ const RiderView = ({
           </View>
         </View>
 
-        <Button
-          title={isOnline ? "Go Offline" : "Go Online"}
-          onPress={() => setIsOnline(!isOnline)}
-          className={isOnline ? "bg-gray-200" : "bg-primary"}
-          textStyle={{
-            color: "white",
-            fontFamily: "NunitoSans_700Bold",
-          }}
-        />
+        <View className="flex-row">
+          <Button
+            title={step === "OFFLINE" ? "Go Online" : "Go Offline"}
+            onPress={() =>
+              setActiveStep(step === "OFFLINE" ? "INCOMING" : "OFFLINE")
+            }
+            className={
+              step === "ONLINE" ? "bg-gray-200 flex-1" : "bg-primary flex-1"
+            }
+            textStyle={{
+              color: "white",
+              fontFamily: "NunitoSans_700Bold",
+            }}
+          />
+        </View>
       </View>
     );
   }
@@ -119,8 +113,12 @@ const RiderView = ({
 
         <Button
           title="Accept"
-          onPress={() => onAcceptOrder(currentOrder!.id)}
-          textStyle={{ fontFamily: "NunitoSans_700Bold" }}
+          onPress={() => {
+            onAcceptOrder(currentOrder?.id || "mock-id");
+            setActiveStep("ACCEPTED");
+          }}
+          className="bg-primary h-16 rounded-2xl"
+          textStyle={{ fontFamily: "NunitoSans_700Bold", color: "white" }}
         />
       </View>
     );
@@ -153,8 +151,12 @@ const RiderView = ({
       {step === "ACCEPTED" && (
         <Button
           title="Arrive Pickup"
-          onPress={() => onArrivePickup(currentOrder!.id)}
-          textStyle={{ fontFamily: "NunitoSans_700Bold" }}
+          onPress={() => {
+            onArrivePickup(currentOrder?.id || "mock-id");
+            setActiveStep("ARRIVED");
+          }}
+          className="bg-primary h-16 rounded-2xl"
+          textStyle={{ fontFamily: "NunitoSans_700Bold", color: "white" }}
         />
       )}
 
@@ -162,7 +164,10 @@ const RiderView = ({
         <View className="items-center">
           <SlideButton
             title="Slide to Pick up"
-            onComplete={() => onPickupComplete(currentOrder!.id)}
+            onComplete={() => {
+              onPickupComplete(currentOrder?.id || "mock-id");
+              setActiveStep("PICKED_UP");
+            }}
           />
         </View>
       )}
@@ -171,7 +176,10 @@ const RiderView = ({
         <View className="items-center">
           <SlideButton
             title="Slide to Drop Off"
-            onComplete={() => onDropoffComplete(currentOrder!.id)}
+            onComplete={() => {
+              onDropoffComplete(currentOrder?.id || "mock-id");
+              setActiveStep("ONLINE");
+            }}
           />
         </View>
       )}
