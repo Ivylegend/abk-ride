@@ -166,7 +166,13 @@ const Sidebar = (props: DrawerContentComponentProps) => {
       <View className="p-6 mb-8">
         <Button
           title={isRider ? "Customer Mode" : "Become a Rider"}
-          onPress={toggleUserType}
+          onPress={() => {
+            if (!isRider && user?.role !== "rider") {
+              router.push("/rider/onboarding/personal-info");
+            } else {
+              toggleUserType();
+            }
+          }}
           textStyle={{ fontSize: 16, fontFamily: "NunitoSans_700Bold" }}
         />
       </View>
