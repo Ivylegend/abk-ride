@@ -1,6 +1,9 @@
 import { Ionicons } from "@expo/vector-icons";
-import React from "react";
+import * as Location from "expo-location";
+import React, { useState } from "react";
 import {
+  ActivityIndicator,
+  Alert,
   ScrollView,
   Text,
   TextInput,
@@ -18,7 +21,7 @@ interface LocationSelectionViewProps {
   setDropoff: (val: string) => void;
   activeInput: "pickup" | "dropoff";
   onCollapse: () => void;
-  onSelectLocation: (name: string) => void;
+  onSelectLocation: (name: string, lat?: number, lng?: number) => void;
 }
 
 const recentLocations = [
@@ -37,6 +40,45 @@ const LocationSelectionView = ({
   onCollapse,
   onSelectLocation,
 }: LocationSelectionViewProps) => {
+  const [isDetecting, setIsDetecting] = useState(false);
+
+  const handleUseCurrentLocation = async () => {
+    try {
+      setIsDetecting(true);
+      const { status } = await Location.requestForegroundPermissionsAsync();
+      if (status !== "granted") {
+        Alert.alert("Permission Denied", "Location permission is required.");
+        return;
+      }
+
+      const location = await Location.getCurrentPositionAsync({});
+      const { latitude, longitude } = location.coords;
+
+      // Reverse geocode to get a readable address
+      const res = await Location.reverseGeocodeAsync({
+        latitude,
+        longitude,
+      });
+
+      let address = "Current Location";
+      if (res.length > 0) {
+        const item = res[0];
+        address =
+          item.street ||
+          item.name ||
+          item.formattedAddress ||
+          "Current Location";
+        if (item.city) address += `, ${item.city}`;
+      }
+
+      onSelectLocation(address, latitude, longitude);
+    } catch {
+      Alert.alert("Error", "Could not fetch current location.");
+    } finally {
+      setIsDetecting(false);
+    }
+  };
+
   return (
     <Animated.View
       entering={FadeIn}
@@ -81,11 +123,21 @@ const LocationSelectionView = ({
                   className="font-body text-black text-base"
                 />
               </View>
-              <TouchableOpacity className="flex-row items-center mt-2 self-end mr-2">
-                <Ionicons name="location" size={18} color="#0000FF" />
-                <Text className="text-blue-700 text-sm font-body-bold ml-1">
-                  Current location
-                </Text>
+              <TouchableOpacity
+                onPress={handleUseCurrentLocation}
+                disabled={isDetecting}
+                className="flex-row items-center mt-2 self-end mr-2"
+              >
+                {isDetecting ? (
+                  <ActivityIndicator size="small" color="#0000FF" />
+                ) : (
+                  <>
+                    <Ionicons name="location" size={18} color="#0000FF" />
+                    <Text className="text-blue-700 text-sm font-body-bold ml-1">
+                      Current location
+                    </Text>
+                  </>
+                )}
               </TouchableOpacity>
             </View>
             <View>

@@ -6,8 +6,15 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Image } from "expo-image";
+import * as Location from "expo-location";
 import React, { useEffect, useState } from "react";
-import { ActivityIndicator, Text, TouchableOpacity, View } from "react-native";
+import {
+  ActivityIndicator,
+  Alert,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
 import Button from "../ui/button";
 import SlideButton from "./SlideButton";
 
@@ -44,12 +51,11 @@ const RiderView = ({
 
   const { mutate: toggleAvailability, isPending: isUpdatingAvailability } =
     useMutation({
-      mutationFn: (newStatus: boolean) =>
-        updateMyLocation({
-          is_available: newStatus,
-          current_lat: null,
-          current_lng: null,
-        }),
+      mutationFn: (data: {
+        is_available: boolean;
+        current_lat: number | null;
+        current_lng: number | null;
+      }) => updateMyLocation(data),
       onSuccess: (updatedProfile) => {
         queryClient.setQueryData(["riderProfile"], updatedProfile);
       },
@@ -75,9 +81,39 @@ const RiderView = ({
     }
   }, [currentOrder, riderProfile]);
 
-  const handleToggleAvailability = () => {
+  const handleToggleAvailability = async () => {
     if (!riderProfile) return;
-    toggleAvailability(!riderProfile.is_available);
+    const newStatus = !riderProfile.is_available;
+
+    let lat = null;
+    let lng = null;
+
+    if (newStatus) {
+      // Fetch location only when going online
+      const { status } = await Location.requestForegroundPermissionsAsync();
+      if (status !== "granted") {
+        Alert.alert(
+          "Permission Denied",
+          "Permission to access location was denied. It is required to go online.",
+        );
+        return;
+      }
+
+      try {
+        const location = await Location.getCurrentPositionAsync({});
+        lat = location.coords.latitude;
+        lng = location.coords.longitude;
+      } catch {
+        Alert.alert("Error", "Could not fetch current location.");
+        return;
+      }
+    }
+
+    toggleAvailability({
+      is_available: newStatus,
+      current_lat: lat,
+      current_lng: lng,
+    });
   };
 
   if (isProfileLoading && !riderProfile) {

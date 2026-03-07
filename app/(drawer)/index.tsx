@@ -1,4 +1,5 @@
 import CourierDeliverySheet from "@/components/CourierDeliverySheet";
+import RiderNotificationList from "@/components/delivery/RiderNotificationList";
 import { Ionicons } from "@expo/vector-icons";
 import { DrawerNavigationProp } from "@react-navigation/drawer";
 import { useNavigation } from "expo-router";
@@ -32,9 +33,16 @@ export default function HomeScreen() {
         </View>
       </GestureDetector>
 
-      <SafeAreaView className="flex-1 px-6" edges={["top"]}>
+      <SafeAreaView
+        className="flex-1 px-6 pointer-events-box-none"
+        edges={["top"]}
+        style={{ zIndex: 100 }}
+      >
         {/* Top Header */}
-        <View className="flex-row items-center justify-between mt-4">
+        <View
+          className="flex-row items-center justify-between mt-4 pointer-events-box-none"
+          style={{ zIndex: 100 }}
+        >
           <TouchableOpacity
             onPress={() => navigation.openDrawer()}
             className="h-12 w-12 bg-white rounded-full items-center justify-center shadow-sm"
@@ -42,9 +50,10 @@ export default function HomeScreen() {
             <Ionicons name="menu" size={28} color="black" />
           </TouchableOpacity>
         </View>
-
-        <View className="flex-1" />
       </SafeAreaView>
+
+      {/* Global Rider Notifications (Top Toast Style) */}
+      <RiderNotificationList />
 
       {/* Expandable Bottom Sheet */}
       <CourierDeliverySheet isMapInteracting={isMapInteracting} />

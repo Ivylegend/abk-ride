@@ -8,9 +8,11 @@ import {
   previewDeliveryPrice,
   PreviewDeliveryPriceResponse,
 } from "@/lib/actions/orders.actions";
+import { getMyRiderProfile } from "@/lib/actions/riders.actions";
 import { getErrorMessage } from "@/lib/client";
 import { useRealtime } from "@/providers/RealtimeProvider";
 import { useUserType } from "@/store/use-user-type";
+import { useQuery } from "@tanstack/react-query";
 import React, { useCallback, useEffect, useState } from "react";
 import {
   Alert,
@@ -41,6 +43,13 @@ const CourierDeliverySheet = ({
   const insets = useSafeAreaInsets();
   const { orders, jobBids, trackRiderLocation } = useRealtime();
 
+  // Rider Profile for matching
+  const { data: riderProfile } = useQuery({
+    queryKey: ["riderProfile"],
+    queryFn: getMyRiderProfile,
+    enabled: isRider,
+  });
+
   // Shared State
   const [isExpanded, setIsExpanded] = useState(false);
   const [currentStep, setCurrentStep] = useState<DeliveryStep>("INPUT");
@@ -55,6 +64,15 @@ const CourierDeliverySheet = ({
   const [activeInput, setActiveInput] = useState<"pickup" | "dropoff">(
     "pickup",
   );
+  const [pickupCoords, setPickupCoords] = useState<{
+    lat: number;
+    lng: number;
+  } | null>(null);
+  const [dropoffCoords, setDropoffCoords] = useState<{
+    lat: number;
+    lng: number;
+  } | null>(null);
+
   const [orderBids, setOrderBids] = useState<OrderBid[]>([]);
   const [deliveryPreview, setDeliveryPreview] =
     useState<PreviewDeliveryPriceResponse | null>(null);
@@ -65,8 +83,16 @@ const CourierDeliverySheet = ({
       const getPreview = async () => {
         try {
           const preview = await previewDeliveryPrice({
-            pickup: { address: pickup, lat: 6.5244, lng: 3.3792 },
-            dropoff: { address: dropoff, lat: 6.455, lng: 3.3941 },
+            pickup: {
+              address: pickup,
+              lat: pickupCoords?.lat || 6.5244,
+              lng: pickupCoords?.lng || 3.3792,
+            },
+            dropoff: {
+              address: dropoff,
+              lat: dropoffCoords?.lat || 6.455,
+              lng: dropoffCoords?.lng || 3.3941,
+            },
           });
           setDeliveryPreview(preview);
         } catch (error) {
@@ -77,7 +103,7 @@ const CourierDeliverySheet = ({
     } else {
       setDeliveryPreview(null);
     }
-  }, [pickup, dropoff, currentStep]);
+  }, [pickup, dropoff, currentStep, pickupCoords, dropoffCoords]);
 
   // Keyboard listeners
   useEffect(() => {
@@ -112,23 +138,28 @@ const CourierDeliverySheet = ({
     setPickup("");
     setDropoff("");
     setPhone("");
+    setPickupCoords(null);
+    setDropoffCoords(null);
     trackRiderLocation(null);
     setDeliveryPreview(null);
   }, [trackRiderLocation]);
 
-  // Customer Logic: Sync real-time bids and order status
+  // Customer/Rider Logic: Sync real-time bids and order status
   useEffect(() => {
-    if (currentOrder && !isRider) {
+    if (currentOrder) {
       const updatedOrder = orders.find((o) => o.id === currentOrder.id);
       if (updatedOrder) {
         setCurrentOrder(updatedOrder);
-        if (updatedOrder.status === "rider_assigned") {
-          setCurrentStep("FOUND");
-          trackRiderLocation(updatedOrder.id);
-        } else if (updatedOrder.status === "cancelled") {
-          resetCustomerForm();
-        } else if (updatedOrder.status === "searching") {
-          setCurrentStep("SEARCHING");
+
+        if (!isRider) {
+          if (updatedOrder.status === "rider_assigned") {
+            setCurrentStep("FOUND");
+            trackRiderLocation(updatedOrder.id);
+          } else if (updatedOrder.status === "cancelled") {
+            resetCustomerForm();
+          } else if (updatedOrder.status === "searching") {
+            setCurrentStep("SEARCHING");
+          }
         }
       }
     }
@@ -170,12 +201,39 @@ const CourierDeliverySheet = ({
     }
   }, [jobBids, currentOrder?.id, currentStep]);
 
+  // Order Timeout Logic (1 minute if no bids)
+  useEffect(() => {
+    let timeoutId: any;
+
+    if (currentStep === "SEARCHING" && orderBids.length === 0) {
+      timeoutId = setTimeout(() => {
+        Alert.alert(
+          "Search Timeout",
+          "We couldn't find any couriers nearby right now. Please try again.",
+          [{ text: "OK", onPress: resetCustomerForm }],
+        );
+      }, 60000);
+    }
+
+    return () => {
+      if (timeoutId) clearTimeout(timeoutId);
+    };
+  }, [currentStep, orderBids.length, resetCustomerForm]);
+
   const startSearching = async () => {
     try {
       setIsLoading(true);
       const response = await createOrder({
-        pickup: { address: pickup, lat: 6.5244, lng: 3.3792 },
-        dropoff: { address: dropoff, lat: 6.455, lng: 3.3941 },
+        pickup: {
+          address: pickup,
+          lat: pickupCoords?.lat || 6.5244,
+          lng: pickupCoords?.lng || 3.3792,
+        },
+        dropoff: {
+          address: dropoff,
+          lat: dropoffCoords?.lat || 6.455,
+          lng: dropoffCoords?.lng || 3.3941,
+        },
         receiver: { recipient_phone: phone, recipient_email: "" },
       });
       if (response) {
@@ -225,7 +283,9 @@ const CourierDeliverySheet = ({
   // Rider Actions
   const handleRiderAccept = async (orderId: string) => {};
 
-  const handleRiderArrivePickup = async (orderId: string) => {};
+  const handleRiderArrivePickup = async (orderId: string) => {
+    // This state is handled locally by RiderView mostly, but we could sync here
+  };
 
   const handleRiderPickupComplete = async (orderId: string) => {};
 
@@ -252,14 +312,29 @@ const CourierDeliverySheet = ({
         setDropoff={setDropoff}
         activeInput={activeInput}
         onCollapse={() => setIsExpanded(false)}
-        onSelectLocation={(name) => {
-          if (activeInput === "pickup") setPickup(name);
-          else setDropoff(name);
+        onSelectLocation={(name, lat, lng) => {
+          if (activeInput === "pickup") {
+            setPickup(name);
+            if (lat && lng) setPickupCoords({ lat, lng });
+          } else {
+            setDropoff(name);
+            if (lat && lng) setDropoffCoords({ lat, lng });
+          }
           setIsExpanded(false);
         }}
       />
     );
   }
+
+  // Determine the active order for the rider (one assigned specifically to them)
+  const riderActiveOrder = isRider
+    ? orders.find(
+        (o) =>
+          o.rider_id === riderProfile?.id &&
+          o.status !== "delivered" &&
+          o.status !== "cancelled",
+      )
+    : null;
 
   return (
     <KeyboardAvoidingView
@@ -274,11 +349,7 @@ const CourierDeliverySheet = ({
         >
           {isRider ? (
             <RiderView
-              currentOrder={
-                currentOrder ||
-                orders.find((o) => o.status === "searching") ||
-                null
-              }
+              currentOrder={riderActiveOrder || null}
               onAcceptOrder={handleRiderAccept}
               onArrivePickup={handleRiderArrivePickup}
               onPickupComplete={handleRiderPickupComplete}
