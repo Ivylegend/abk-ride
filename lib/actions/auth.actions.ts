@@ -75,6 +75,7 @@ export interface CurrentUser {
   status: string;
   created_at: string;
   state?: string | null;
+  phone_number?: string | null;
   image?: ImageData | null;
 }
 
@@ -128,7 +129,6 @@ export const getCurrentUser = async (): Promise<
 
   return response.data;
 };
-
 
 export const updateProfileImage = async (
   formData: FormData,
