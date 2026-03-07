@@ -59,8 +59,8 @@ export default function PersonalInfoScreen() {
   const isFormValid =
     data.nin.trim() !== "" &&
     data.settlementBank.trim() !== "" &&
-    data.accountNumber.length === 10 &&
-    data.accountName !== "";
+    data.accountNumber.length === 10; 
+    // &&data.accountName !== "";
 
   // Auto-resolve account number
   useEffect(() => {
