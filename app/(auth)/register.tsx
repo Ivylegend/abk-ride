@@ -191,6 +191,7 @@ export default function RegisterScreen() {
               setErrors((prev) => ({ ...prev, password: "" }));
           }}
           error={errors.password}
+          isPassword
         />
       </View>
 

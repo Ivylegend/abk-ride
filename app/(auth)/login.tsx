@@ -86,6 +86,7 @@ export default function LoginScreen() {
           value={password}
           onChangeText={setPassword}
           error={errors.password}
+          isPassword
         />
       </View>
 
