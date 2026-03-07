@@ -59,18 +59,10 @@ export default function AppMap({
     );
   }
 
-  // Fallback if no initial region/location can be determined
-  const finalInitialRegion = currentInitialRegion || {
-    latitude: 37.78825, // Default SF if nothing else
-    longitude: -122.4324,
-    latitudeDelta: 0.0922,
-    longitudeDelta: 0.0421,
-  };
-
   return (
     <MapView
       style={styles.map}
-      initialRegion={finalInitialRegion}
+      initialRegion={currentInitialRegion}
       showsUserLocation={true}
       {...mapProps}
     >

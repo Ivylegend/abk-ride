@@ -3,8 +3,9 @@ import CourierDeliverySheet from "@/components/CourierDeliverySheet";
 import RiderNotificationList from "@/components/delivery/RiderNotificationList";
 import { Ionicons } from "@expo/vector-icons";
 import { DrawerNavigationProp } from "@react-navigation/drawer";
+import * as Location from "expo-location";
 import { useNavigation } from "expo-router";
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import { useSharedValue } from "react-native-reanimated";
@@ -13,6 +14,23 @@ import { SafeAreaView } from "react-native-safe-area-context";
 export default function HomeScreen() {
   const navigation = useNavigation<DrawerNavigationProp<any>>();
   const isMapInteracting = useSharedValue(0);
+  const [location, setLocation] = useState<Location.LocationObject | null>(
+    null,
+  );
+
+  useEffect(() => {
+    (async () => {
+      const { status } = await Location.requestForegroundPermissionsAsync();
+      if (status !== "granted") {
+        console.log("Permission to access location was denied");
+        return;
+      }
+
+      const currentLocation = await Location.getCurrentPositionAsync({});
+
+      setLocation(currentLocation);
+    })();
+  }, []);
 
   const mapGesture = Gesture.Pan()
     .onBegin(() => {
@@ -30,30 +48,38 @@ export default function HomeScreen() {
           style={StyleSheet.absoluteFill}
           className="bg-gray-300 items-center justify-center"
         >
-          <AppMap
-            initialRegion={{
-              latitude: 6.5244,
-              longitude: 3.3792,
-              latitudeDelta: 0.0922,
-              longitudeDelta: 0.0421,
-            }}
-            markers={[
-              {
-                id: "pickup",
-                coordinate: { latitude: 6.5244, longitude: 3.3792 },
-                title: "Pickup",
-                description: "Houston Texas",
-                pinColor: "green",
-              },
-              {
-                id: "dropoff",
-                coordinate: { latitude: 6.455, longitude: 3.3941 },
-                title: "Dropoff",
-                description: "Downtown Houston",
-                pinColor: "red",
-              },
-            ]}
-          />
+          {location && (
+            <AppMap
+              initialRegion={{
+                latitude: location.coords.latitude,
+                longitude: location.coords.longitude,
+                latitudeDelta: 0.01,
+                longitudeDelta: 0.01,
+              }}
+              markers={[
+                {
+                  id: "pickup",
+                  coordinate: {
+                    latitude: location.coords.latitude,
+                    longitude: location.coords.longitude,
+                  },
+                  title: "Pickup",
+                  description: "Houston Texas",
+                  pinColor: "green",
+                },
+                {
+                  id: "dropoff",
+                  coordinate: {
+                    latitude: location.coords.latitude,
+                    longitude: location.coords.longitude,
+                  },
+                  title: "Dropoff",
+                  description: "Downtown Houston",
+                  pinColor: "red",
+                },
+              ]}
+            />
+          )}
           <Text className="text-gray-500 font-body">Map Background</Text>
         </View>
       </GestureDetector>
