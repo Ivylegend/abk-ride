@@ -11,6 +11,7 @@ import {
 import { getMyRiderProfile } from "@/lib/actions/riders.actions";
 import { getErrorMessage } from "@/lib/client";
 import { useRealtime } from "@/providers/RealtimeProvider";
+import { useDeliveryStore } from "@/store/use-delivery-store";
 import { useUserType } from "@/store/use-user-type";
 import { useQuery } from "@tanstack/react-query";
 import React, { useCallback, useEffect, useState } from "react";
@@ -58,20 +59,22 @@ const CourierDeliverySheet = ({
   const [isKeyboardVisible, setKeyboardVisible] = useState(false);
 
   // Customer Form State
-  const [pickup, setPickup] = useState("");
-  const [dropoff, setDropoff] = useState("");
+  const {
+    pickup,
+    dropoff,
+    pickupCoords,
+    dropoffCoords,
+    setPickup,
+    setDropoff,
+    setPickupCoords,
+    setDropoffCoords,
+    clearDelivery,
+  } = useDeliveryStore();
+
   const [phone, setPhone] = useState("");
   const [activeInput, setActiveInput] = useState<"pickup" | "dropoff">(
     "pickup",
   );
-  const [pickupCoords, setPickupCoords] = useState<{
-    lat: number;
-    lng: number;
-  } | null>(null);
-  const [dropoffCoords, setDropoffCoords] = useState<{
-    lat: number;
-    lng: number;
-  } | null>(null);
 
   const [orderBids, setOrderBids] = useState<OrderBid[]>([]);
   const [deliveryPreview, setDeliveryPreview] =
@@ -135,14 +138,11 @@ const CourierDeliverySheet = ({
   const resetCustomerForm = useCallback(() => {
     setCurrentStep("INPUT");
     setCurrentOrder(null);
-    setPickup("");
-    setDropoff("");
+    clearDelivery();
     setPhone("");
-    setPickupCoords(null);
-    setDropoffCoords(null);
     trackRiderLocation(null);
     setDeliveryPreview(null);
-  }, [trackRiderLocation]);
+  }, [trackRiderLocation, clearDelivery]);
 
   // Customer/Rider Logic: Sync real-time bids and order status
   useEffect(() => {

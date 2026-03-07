@@ -1,12 +1,13 @@
 import AppMap from "@/components/AppMap";
 import CourierDeliverySheet from "@/components/CourierDeliverySheet";
 import RiderNotificationList from "@/components/delivery/RiderNotificationList";
+import { useDeliveryStore } from "@/store/use-delivery-store";
 import { Ionicons } from "@expo/vector-icons";
 import { DrawerNavigationProp } from "@react-navigation/drawer";
 import * as Location from "expo-location";
 import { useNavigation } from "expo-router";
 import React, { useEffect, useState } from "react";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { StyleSheet, TouchableOpacity, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import { useSharedValue } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -17,6 +18,7 @@ export default function HomeScreen() {
   const [location, setLocation] = useState<Location.LocationObject | null>(
     null,
   );
+  const { pickup, dropoff, pickupCoords, dropoffCoords } = useDeliveryStore();
 
   useEffect(() => {
     (async () => {
@@ -51,8 +53,12 @@ export default function HomeScreen() {
           {location && (
             <AppMap
               initialRegion={{
-                latitude: location.coords.latitude,
-                longitude: location.coords.longitude,
+                latitude: pickupCoords
+                  ? pickupCoords.lat
+                  : location.coords.latitude,
+                longitude: pickupCoords
+                  ? pickupCoords.lng
+                  : location.coords.longitude,
                 latitudeDelta: 0.01,
                 longitudeDelta: 0.01,
               }}
@@ -60,27 +66,30 @@ export default function HomeScreen() {
                 {
                   id: "pickup",
                   coordinate: {
-                    latitude: location.coords.latitude,
-                    longitude: location.coords.longitude,
+                    latitude: pickupCoords?.lat ?? location.coords.latitude,
+                    longitude: pickupCoords?.lng ?? location.coords.longitude,
                   },
                   title: "Pickup",
-                  description: "Houston Texas",
+                  description: pickup || "Your Location",
                   pinColor: "green",
                 },
-                {
-                  id: "dropoff",
-                  coordinate: {
-                    latitude: location.coords.latitude,
-                    longitude: location.coords.longitude,
-                  },
-                  title: "Dropoff",
-                  description: "Downtown Houston",
-                  pinColor: "red",
-                },
+                ...(dropoffCoords
+                  ? [
+                      {
+                        id: "dropoff",
+                        coordinate: {
+                          latitude: dropoffCoords.lat,
+                          longitude: dropoffCoords.lng,
+                        },
+                        title: "Dropoff",
+                        description: dropoff || "Dropoff Location",
+                        pinColor: "red",
+                      },
+                    ]
+                  : []),
               ]}
             />
           )}
-          <Text className="text-gray-500 font-body">Map Background</Text>
         </View>
       </GestureDetector>
 
