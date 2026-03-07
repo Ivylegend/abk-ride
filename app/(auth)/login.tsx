@@ -4,6 +4,7 @@ import Input from "@/components/ui/input";
 import { login } from "@/lib/actions/auth.actions";
 import { getErrorMessage } from "@/lib/client";
 import { useAuthStore } from "@/store/auth-store";
+import { useUserType } from "@/store/use-user-type";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
@@ -46,9 +47,17 @@ export default function LoginScreen() {
 
       const { access, user } = response.data;
 
+      // Set the user type based on their default role
+      if (user.role === "rider") {
+        useUserType.getState().setUserType("rider");
+      } else {
+        useUserType.getState().setUserType("customer");
+      }
+
       await useAuthStore.getState().loginSuccess(access, user);
 
-      // RootLayout will automatically redirect to /(drawer) when isAuthenticated becomes true
+      // RootLayout will automatically redirect to the primary dashboard
+      router.replace("/(drawer)");
     } catch (error) {
       const errorMessage = getErrorMessage(error);
       Alert.alert("Login Failed", errorMessage);

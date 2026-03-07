@@ -11,7 +11,7 @@ export const connectRidersSSE = (
   orderId: string,
   onRiderUpdate: (rider: RiderRead) => void,
 ) => {
-  const url = `https://api.prumpt.ng/sse/riders?token=${token}&order_id=${orderId}`;
+  const url = `https://api.prumpt.ng/sse/rider_location?token=${token}&order_id=${orderId}`;
 
   riderEventSource = new EventSource(url);
 
@@ -19,7 +19,7 @@ export const connectRidersSSE = (
     console.log("Riders SSE connected");
   });
 
-  riderEventSource.addEventListener("rider_update", (event: any) => {
+  riderEventSource.addEventListener("rider_update" as any, (event: any) => {
     try {
       const data: RiderRead = JSON.parse(event.data);
       onRiderUpdate(data);
@@ -28,11 +28,11 @@ export const connectRidersSSE = (
     }
   });
 
-  riderEventSource.addEventListener("heartbeat", () => {
+  riderEventSource.addEventListener("heartbeat" as any, () => {
     console.log("Riders heartbeat");
   });
 
-  riderEventSource.addEventListener("error", (error: any) => {
+  riderEventSource.addEventListener("error" as any, (error: any) => {
     console.log("Riders SSE error", error);
   });
 

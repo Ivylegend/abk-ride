@@ -27,29 +27,40 @@ export const connectNotificationsSSE = (
 
   eventSource = new EventSource(url);
 
-  eventSource.addEventListener("open", () => {
-    console.log("SSE connected");
+  eventSource.addEventListener("open" as any, () => {
+    console.log("Notifications SSE: Connection opened");
   });
 
-  eventSource.addEventListener("connected", (event: any) => {
-    console.log("Connection confirmed:", event.data);
+  eventSource.addEventListener("connected" as any, (event: any) => {
+    console.log("Notifications SSE: Connection confirmed", event.data);
   });
 
-  eventSource.addEventListener("notification", (event: any) => {
+  const handleNotification = (event: any) => {
+    console.log(
+      `Notifications SSE: Received '${event.type}' event`,
+      event.data,
+    );
     try {
+      if (!event.data) return;
       const data: NotificationFull = JSON.parse(event.data);
       onNotification(data);
     } catch (err) {
-      console.log("Notification parse error", err);
+      console.error(
+        `Notifications SSE: Failed to parse notification data from '${event.type}'`,
+        err,
+      );
     }
+  };
+
+  eventSource.addEventListener("notification" as any, handleNotification);
+  eventSource.addEventListener("message" as any, handleNotification);
+
+  eventSource.addEventListener("heartbeat" as any, () => {
+    console.log("Notifications SSE: Heartbeat received");
   });
 
-  eventSource.addEventListener("heartbeat", () => {
-    console.log("Heartbeat received");
-  });
-
-  eventSource.addEventListener("error", (error: any) => {
-    console.log("SSE error:", error);
+  eventSource.addEventListener("error" as any, (error: any) => {
+    console.log("Notifications SSE: Stream error", error);
   });
 
   return eventSource;

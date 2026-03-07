@@ -14,25 +14,37 @@ export const connectJobBidsSSE = (
 
   jobBidEventSource = new EventSource(url);
 
-  jobBidEventSource.addEventListener("open", () => {
-    console.log("Job bids SSE connected");
+  jobBidEventSource.addEventListener("open" as any, () => {
+    console.log("Job bids SSE: Connection opened");
   });
 
-  jobBidEventSource.addEventListener("job_bid", (event: any) => {
+  jobBidEventSource.addEventListener("connected" as any, (event: any) => {
+    console.log("Job bids SSE: Connection confirmed", event.data);
+  });
+
+  const handleJobBid = (event: any) => {
+    console.log(`Job bids SSE: Received '${event.type}' event`, event.data);
     try {
+      if (!event.data) return;
       const data: JobBidResponse = JSON.parse(event.data);
       onJobBidUpdate(data);
     } catch (err) {
-      console.error("JobBid parse error", err);
+      console.error(
+        `Job bids SSE: Failed to parse job bid data from '${event.type}'`,
+        err,
+      );
     }
+  };
+
+  jobBidEventSource.addEventListener("job_bid" as any, handleJobBid);
+  jobBidEventSource.addEventListener("message" as any, handleJobBid);
+
+  jobBidEventSource.addEventListener("heartbeat" as any, () => {
+    console.log("Job bids SSE: Heartbeat received");
   });
 
-  jobBidEventSource.addEventListener("heartbeat", () => {
-    console.log("JobBid heartbeat");
-  });
-
-  jobBidEventSource.addEventListener("error", (error: any) => {
-    console.log("JobBid SSE error", error);
+  jobBidEventSource.addEventListener("error" as any, (error: any) => {
+    console.log("Job bids SSE: Stream error", error);
   });
 
   return jobBidEventSource;
