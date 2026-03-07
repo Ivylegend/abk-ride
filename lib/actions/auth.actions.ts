@@ -49,6 +49,7 @@ export interface LoginUser {
   first_name: string;
   last_name: string;
   state?: string | null;
+  is_rider?: boolean;
   email?: string | null;
   phone_number?: string | null;
   status: string;

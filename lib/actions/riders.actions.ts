@@ -1,5 +1,6 @@
 // riders.ts
 
+import { ApiSuccessResponse } from "@/types";
 import { apiClient } from "../client";
 import { CurrentUser } from "./auth.actions";
 
@@ -94,8 +95,11 @@ export const getMyRiderProfile = async (): Promise<RiderDetail> => {
 // create rider profile
 export const createRiderProfile = async (
   data: RiderCreate,
-): Promise<RiderRead> => {
-  const response = await apiClient.post<RiderRead>("/api/v1/riders", data);
+): Promise<ApiSuccessResponse<RiderRead>> => {
+  const response = await apiClient.post<ApiSuccessResponse<RiderRead>>(
+    "/api/v1/riders",
+    data,
+  );  
 
   return response.data;
 };

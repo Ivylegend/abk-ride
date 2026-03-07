@@ -63,12 +63,11 @@ export interface ApiResponse<T = any> {
 
 export const getErrorMessage = (error: unknown): string => {
   if (isAxiosError(error)) {
-    return (
-      (error.response?.data as any)?.detail ||
-      (error.response?.data as any)?.message ||
-      error.message ||
-      "An unexpected error occurred"
-    );
+    const data = error.response?.data as any;
+    const message = data?.detail || data?.message || error.message || "An unexpected error occurred";
+    
+    if (Array.isArray(message)) return message[0];
+    return message;
   }
 
   if (error instanceof Error) {

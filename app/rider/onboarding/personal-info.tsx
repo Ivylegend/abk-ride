@@ -68,7 +68,10 @@ export default function PersonalInfoScreen() {
       const resolve = async () => {
         try {
           setIsResolving(true);
-          const res = await resolveBankAccount(data.accountNumber, "001");
+          const res = await resolveBankAccount(
+            data.accountNumber,
+            data.bankCode,
+          );
           if (res.status) {
             updateData({ accountName: res.data.account_name });
           }
@@ -78,7 +81,9 @@ export default function PersonalInfoScreen() {
           updateData({ accountName: "" });
           Alert.alert(
             "Error",
-            message || "Could not resolve account name. Check details.",
+            typeof message === "string"
+              ? message
+              : "Could not resolve account name. Check details.",
           );
         } finally {
           setIsResolving(false);
@@ -104,13 +109,17 @@ export default function PersonalInfoScreen() {
       const res = await createRiderProfile({
         vehicle_type: data.vehicleType,
         nin: data.nin,
-        settlement_bank: data.settlementBank,
+        settlement_bank: data.bankCode,
         account_number: data.accountNumber,
       });
       console.log(res);
       router.push("/rider/onboarding/vehicle-info");
     } catch (error) {
-      Alert.alert("Error", getErrorMessage(error));
+      const message = getErrorMessage(error);
+      Alert.alert(
+        "Error",
+        typeof message === "string" ? message : "Something went wrong.",
+      );
       console.log(error);
     } finally {
       setIsLoading(false);
