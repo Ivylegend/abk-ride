@@ -36,7 +36,9 @@ export const connectJobBidsSSE = (
     }
   };
 
-  jobBidEventSource.addEventListener("job_bid" as any, handleJobBid);
+  jobBidEventSource.addEventListener("new_bid" as any, handleJobBid);
+  jobBidEventSource.addEventListener("bid_accepted" as any, handleJobBid);
+  jobBidEventSource.addEventListener("bid_rejected" as any, handleJobBid);
   jobBidEventSource.addEventListener("message" as any, handleJobBid);
 
   jobBidEventSource.addEventListener("heartbeat" as any, () => {

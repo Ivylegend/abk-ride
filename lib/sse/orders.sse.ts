@@ -19,7 +19,6 @@ export const connectOrdersSSE = (
   });
 
   const handleOrderUpdate = (event: any) => {
-    console.log(`Orders SSE: Received '${event.type}' event`, event.data);
     try {
       if (!event.data) {
         console.warn(
