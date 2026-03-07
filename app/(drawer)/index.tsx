@@ -9,7 +9,6 @@ import * as Location from "expo-location";
 import { useNavigation } from "expo-router";
 import React, { useEffect, useState } from "react";
 import { StyleSheet, TouchableOpacity, View } from "react-native";
-import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import { useSharedValue } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -35,64 +34,70 @@ export default function HomeScreen() {
     })();
   }, []);
 
-  const mapGesture = Gesture.Pan()
-    .onBegin(() => {
-      isMapInteracting.value = 1;
-    })
-    .onFinalize(() => {
-      isMapInteracting.value = 0;
-    });
-
   return (
     <View className="flex-1 bg-gray-100">
       {/* Mock Map Background */}
-      <GestureDetector gesture={mapGesture}>
-        <View
-          style={StyleSheet.absoluteFill}
-          className="bg-gray-300 items-center justify-center"
-        >
-          {location && (
-            <AppMap
-              initialRegion={{
-                latitude: pickupCoords
-                  ? pickupCoords.lat
-                  : location.coords.latitude,
-                longitude: pickupCoords
-                  ? pickupCoords.lng
-                  : location.coords.longitude,
-                latitudeDelta: 0.01,
-                longitudeDelta: 0.01,
-              }}
-              markers={[
-                {
-                  id: "pickup",
-                  coordinate: {
-                    latitude: pickupCoords?.lat ?? location.coords.latitude,
-                    longitude: pickupCoords?.lng ?? location.coords.longitude,
-                  },
-                  title: "Pickup",
-                  description: pickup || "Your Location",
-                  pinColor: "green",
+      <View
+        style={StyleSheet.absoluteFill}
+        className="bg-gray-300 items-center justify-center"
+      >
+        {location && (
+          <AppMap
+            onTouchStart={() => {
+              isMapInteracting.value = 1;
+            }}
+            onTouchEnd={() => {
+              isMapInteracting.value = 0;
+            }}
+            onRegionChange={(region, details) => {
+              if (details?.isGesture) {
+                isMapInteracting.value = 1;
+              }
+            }}
+            onRegionChangeComplete={(region, details) => {
+              if (details?.isGesture) {
+                isMapInteracting.value = 0;
+              }
+            }}
+            initialRegion={{
+              latitude: pickupCoords
+                ? pickupCoords.lat
+                : location.coords.latitude,
+              longitude: pickupCoords
+                ? pickupCoords.lng
+                : location.coords.longitude,
+              latitudeDelta: 0.01,
+              longitudeDelta: 0.01,
+            }}
+            markers={[
+              {
+                id: "pickup",
+                coordinate: {
+                  latitude: pickupCoords?.lat ?? location.coords.latitude,
+                  longitude: pickupCoords?.lng ?? location.coords.longitude,
                 },
-                ...(dropoffCoords
-                  ? [
-                      {
-                        id: "dropoff",
-                        coordinate: {
-                          latitude: dropoffCoords.lat,
-                          longitude: dropoffCoords.lng,
-                        },
-                        title: "Dropoff",
-                        description: dropoff || "Dropoff Location",
-                        pinColor: "red",
+                title: "Pickup",
+                description: pickup || "Your Location",
+                pinColor: "green",
+              },
+              ...(dropoffCoords
+                ? [
+                    {
+                      id: "dropoff",
+                      coordinate: {
+                        latitude: dropoffCoords.lat,
+                        longitude: dropoffCoords.lng,
                       },
-                    ]
-                  : []),
-              ]}
-            />
-          )}
-        </View>
-      </GestureDetector>
+                      title: "Dropoff",
+                      description: dropoff || "Dropoff Location",
+                      pinColor: "red",
+                    },
+                  ]
+                : []),
+            ]}
+          />
+        )}
+      </View>
 
       <SafeAreaView
         className="flex-1 px-6 pointer-events-box-none"
