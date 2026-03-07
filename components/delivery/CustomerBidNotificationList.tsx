@@ -2,6 +2,7 @@ import { JobBidResponse } from "@/lib/actions/job-bids.actions";
 import { acceptOrderBid } from "@/lib/actions/orders.actions";
 import { getErrorMessage } from "@/lib/client";
 import { useRealtime } from "@/providers/RealtimeProvider";
+import { useDeliveryStore } from "@/store/use-delivery-store";
 import { useUserType } from "@/store/use-user-type";
 import { Ionicons, MaterialIcons } from "@expo/vector-icons";
 import React, { useCallback, useEffect, useState } from "react";
@@ -127,6 +128,8 @@ const CustomerBidNotificationList = () => {
   const [loadingBidId, setLoadingBidId] = useState<string | null>(null);
   const [dismissedBidIds, setDismissedBidIds] = useState<string[]>([]);
 
+  const { setCurrentStep, setActiveOrder } = useDeliveryStore();
+
   const handleDismiss = useCallback((id: string) => {
     setDismissedBidIds((prev) => [...prev, id]);
   }, []);
@@ -135,16 +138,17 @@ const CustomerBidNotificationList = () => {
     async (orderId: string, bidId: string) => {
       try {
         setLoadingBidId(bidId);
-        await acceptOrderBid(orderId, bidId);
+        const updatedOrder = await acceptOrderBid(orderId, bidId);
+        setActiveOrder(updatedOrder);
+        setCurrentStep("PAYMENT");
         handleDismiss(bidId);
-        // We do not need an alert, CourierDeliverySheet will navigate to the next step.
       } catch (error) {
         Alert.alert("Error", getErrorMessage(error));
       } finally {
         setLoadingBidId(null);
       }
     },
-    [handleDismiss],
+    [handleDismiss, setCurrentStep, setActiveOrder],
   );
 
   // Early returns ONLY AFTER all hooks have been called

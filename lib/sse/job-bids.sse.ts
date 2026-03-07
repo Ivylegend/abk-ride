@@ -23,7 +23,6 @@ export const connectJobBidsSSE = (
   });
 
   const handleJobBid = (event: any) => {
-    console.log(`Job bids SSE: Received '${event.type}' event`, event.data);
     try {
       if (!event.data) return;
       const data: JobBidResponse = JSON.parse(event.data);

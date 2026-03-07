@@ -1,10 +1,10 @@
 import {
   acceptOrderBid,
   activateOrder,
+  cancelOrder,
   createOrder,
   listOrderBids,
   OrderBid,
-  OrderRead,
   previewDeliveryPrice,
   PreviewDeliveryPriceResponse,
 } from "@/lib/actions/orders.actions";
@@ -32,8 +32,6 @@ import CustomerView from "./delivery/CustomerView";
 import LocationSelectionView from "./delivery/LocationSelectionView";
 import RiderView from "./delivery/RiderView";
 
-type DeliveryStep = "INPUT" | "READY" | "SEARCHING" | "FOUND" | "PAYMENT";
-
 const CourierDeliverySheet = ({
   isMapInteracting,
 }: {
@@ -53,8 +51,6 @@ const CourierDeliverySheet = ({
 
   // Shared State
   const [isExpanded, setIsExpanded] = useState(false);
-  const [currentStep, setCurrentStep] = useState<DeliveryStep>("INPUT");
-  const [currentOrder, setCurrentOrder] = useState<OrderRead | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [isKeyboardVisible, setKeyboardVisible] = useState(false);
 
@@ -64,10 +60,14 @@ const CourierDeliverySheet = ({
     dropoff,
     pickupCoords,
     dropoffCoords,
+    currentStep,
+    activeOrder,
     setPickup,
     setDropoff,
     setPickupCoords,
     setDropoffCoords,
+    setCurrentStep,
+    setActiveOrder,
     clearDelivery,
   } = useDeliveryStore();
 
@@ -133,27 +133,30 @@ const CourierDeliverySheet = ({
     ) {
       setCurrentStep("INPUT");
     }
-  }, [pickup, dropoff, phone, currentStep, isRider]);
+  }, [pickup, dropoff, phone, currentStep, isRider, setCurrentStep]);
 
   const resetCustomerForm = useCallback(() => {
     setCurrentStep("INPUT");
-    setCurrentOrder(null);
+    setActiveOrder(null);
     clearDelivery();
     setPhone("");
     trackRiderLocation(null);
     setDeliveryPreview(null);
-  }, [trackRiderLocation, clearDelivery]);
+  }, [trackRiderLocation, clearDelivery, setCurrentStep, setActiveOrder]);
 
   // Customer/Rider Logic: Sync real-time bids and order status
   useEffect(() => {
-    if (currentOrder) {
-      const updatedOrder = orders.find((o) => o.id === currentOrder.id);
+    if (activeOrder) {
+      const updatedOrder = orders.find((o) => o.id === activeOrder.id);
       if (updatedOrder) {
-        setCurrentOrder(updatedOrder);
+        setActiveOrder(updatedOrder);
 
         if (!isRider) {
           if (updatedOrder.status === "rider_assigned") {
-            setCurrentStep("FOUND");
+            console.log("Rider assigned (bid accepted):", updatedOrder);
+            if (currentStep === "SEARCHING" || currentStep === "FOUND") {
+              setCurrentStep("PAYMENT");
+            }
             trackRiderLocation(updatedOrder.id);
           } else if (updatedOrder.status === "cancelled") {
             resetCustomerForm();
@@ -163,14 +166,23 @@ const CourierDeliverySheet = ({
         }
       }
     }
-  }, [orders, isRider, trackRiderLocation, currentOrder, resetCustomerForm]);
+  }, [
+    orders,
+    isRider,
+    trackRiderLocation,
+    activeOrder,
+    resetCustomerForm,
+    currentStep,
+    setActiveOrder,
+    setCurrentStep,
+  ]);
 
   // Fetch initial bids when searching starts
   useEffect(() => {
-    if (currentOrder?.id && currentStep === "SEARCHING") {
+    if (activeOrder?.id && currentStep === "SEARCHING") {
       const fetchBids = async () => {
         try {
-          const bids = await listOrderBids(currentOrder.id);
+          const bids = await listOrderBids(activeOrder.id);
           setOrderBids(bids);
         } catch (error) {
           console.error("Failed to fetch order bids:", error);
@@ -178,12 +190,12 @@ const CourierDeliverySheet = ({
       };
       fetchBids();
     }
-  }, [currentOrder?.id, currentStep]);
+  }, [activeOrder?.id, currentStep]);
 
   // Sync real-time bids
   useEffect(() => {
-    if (currentOrder?.id && currentStep === "SEARCHING") {
-      const newBids = jobBids.filter((b) => b.order_id === currentOrder.id);
+    if (activeOrder?.id && currentStep === "SEARCHING") {
+      const newBids = jobBids.filter((b) => b.order_id === activeOrder.id);
       if (newBids.length > 0) {
         setOrderBids((prev) => {
           const merged = [...prev];
@@ -199,7 +211,7 @@ const CourierDeliverySheet = ({
         });
       }
     }
-  }, [jobBids, currentOrder?.id, currentStep]);
+  }, [jobBids, activeOrder?.id, currentStep]);
 
   // Order Timeout Logic (1 minute if no bids)
   useEffect(() => {
@@ -237,7 +249,7 @@ const CourierDeliverySheet = ({
         receiver: { recipient_phone: phone, recipient_email: "" },
       });
       if (response) {
-        setCurrentOrder(response);
+        setActiveOrder(response);
         setCurrentStep("SEARCHING");
       }
     } catch (error) {
@@ -248,11 +260,13 @@ const CourierDeliverySheet = ({
   };
 
   const handleAcceptBid = async (bidId: string) => {
-    if (!currentOrder) return;
+    if (!activeOrder) return;
     try {
       setIsLoading(true);
-      const updatedOrder = await acceptOrderBid(currentOrder.id, bidId);
-      setCurrentOrder(updatedOrder);
+      const updatedOrder = await acceptOrderBid(activeOrder.id, bidId);
+      console.log("Customer accepted bid response:", updatedOrder);
+      setActiveOrder(updatedOrder);
+      setCurrentStep("PAYMENT");
     } catch (error) {
       Alert.alert("Error", getErrorMessage(error));
     } finally {
@@ -260,17 +274,33 @@ const CourierDeliverySheet = ({
     }
   };
 
+  const handleCancelOrder = async () => {
+    if (activeOrder?.id) {
+      try {
+        setIsLoading(true);
+        await cancelOrder(activeOrder.id);
+        resetCustomerForm();
+      } catch (error) {
+        Alert.alert("Cancel Error", getErrorMessage(error));
+      } finally {
+        setIsLoading(false);
+      }
+    } else {
+      resetCustomerForm();
+    }
+  };
+
   const handleActivateOrder = async (
     method: "cash_on_delivery" | "paystack",
   ) => {
-    if (!currentOrder) return;
+    if (!activeOrder) return;
     try {
       setIsLoading(true);
-      const response = await activateOrder(currentOrder.id, {
+      const response = await activateOrder(activeOrder.id, {
         payment_method: method,
       });
       if (response) {
-        setCurrentOrder(response);
+        setActiveOrder(response);
         Alert.alert("Success", "Order activated successfully!");
       }
     } catch (error) {
@@ -363,7 +393,7 @@ const CourierDeliverySheet = ({
               phone={phone}
               setPhone={setPhone}
               orderBids={orderBids}
-              currentOrder={currentOrder}
+              currentOrder={activeOrder}
               deliveryPreview={deliveryPreview}
               isLoading={isLoading}
               isKeyboardVisible={isKeyboardVisible}
@@ -372,7 +402,7 @@ const CourierDeliverySheet = ({
                 setIsExpanded(true);
               }}
               onStartSearching={startSearching}
-              onCancelOrder={resetCustomerForm}
+              onCancelOrder={handleCancelOrder}
               onAcceptBid={handleAcceptBid}
               onActivateOrder={handleActivateOrder}
               onContinueToPayment={() => setCurrentStep("PAYMENT")}

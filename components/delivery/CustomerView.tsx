@@ -63,11 +63,22 @@ const CustomerView = ({
       <View className="mb-6">
         {currentStep === "SEARCHING" ? (
           <View>
-            <Text className="text-2xl font-heading-bold text-black">
-              {orderBids.length > 0
-                ? `${orderBids.length} Courier(s) Interested`
-                : "Searching For couriers nearby..."}
-            </Text>
+            <View className="flex-row items-center justify-between">
+              <Text className="text-2xl font-heading-bold text-black max-w-[75%]">
+                {orderBids.length > 0
+                  ? `${orderBids.length} Courier(s) Interested`
+                  : "Searching For couriers nearby..."}
+              </Text>
+              <TouchableOpacity
+                onPress={onCancelOrder}
+                disabled={isLoading}
+                className="py-2 px-4 bg-red-50 rounded-xl"
+              >
+                <Text className="text-red-600 font-body-bold text-[15px]">
+                  Cancel
+                </Text>
+              </TouchableOpacity>
+            </View>
             {orderBids.length === 0 && (
               <View className="mt-4 flex-row items-center">
                 <View className="mr-4">
