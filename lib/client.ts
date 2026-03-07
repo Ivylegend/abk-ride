@@ -65,7 +65,7 @@ export const getErrorMessage = (error: unknown): string => {
   if (isAxiosError(error)) {
     const data = error.response?.data as any;
     const message = data?.detail || data?.message || error.message || "An unexpected error occurred";
-    
+
     if (Array.isArray(message)) return message[0];
     return message;
   }

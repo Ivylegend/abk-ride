@@ -99,7 +99,7 @@ export const createRiderProfile = async (
   const response = await apiClient.post<ApiSuccessResponse<RiderRead>>(
     "/api/v1/riders",
     data,
-  );  
+  );
 
   return response.data;
 };
@@ -117,10 +117,17 @@ export const updateRiderProfile = async (
 };
 
 // update rider vehicle image
-export const updateVehicleImage = async (file: File): Promise<RiderDetail> => {
+export const updateVehicleImage = async (
+  formData: FormData,
+): Promise<RiderDetail> => {
   const response = await apiClient.patch<RiderDetail>(
     "/api/v1/riders/me/vehicle-image",
-    file,
+    formData,
+    {
+      headers: {
+        "Content-Type": "multipart/form-data",
+      },
+    },
   );
 
   return response.data;
