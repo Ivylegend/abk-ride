@@ -1,5 +1,6 @@
 import AppMap from "@/components/AppMap";
 import CourierDeliverySheet from "@/components/CourierDeliverySheet";
+import CustomerBidNotificationList from "@/components/delivery/CustomerBidNotificationList";
 import RiderNotificationList from "@/components/delivery/RiderNotificationList";
 import { useDeliveryStore } from "@/store/use-delivery-store";
 import { Ionicons } from "@expo/vector-icons";
@@ -114,6 +115,7 @@ export default function HomeScreen() {
 
       {/* Global Rider Notifications (Top Toast Style) */}
       <RiderNotificationList />
+      <CustomerBidNotificationList />
 
       {/* Expandable Bottom Sheet */}
       <CourierDeliverySheet isMapInteracting={isMapInteracting} />
