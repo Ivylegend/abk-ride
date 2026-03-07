@@ -1,3 +1,4 @@
+import AppMap from "@/components/AppMap";
 import CourierDeliverySheet from "@/components/CourierDeliverySheet";
 import RiderNotificationList from "@/components/delivery/RiderNotificationList";
 import { Ionicons } from "@expo/vector-icons";
@@ -29,6 +30,30 @@ export default function HomeScreen() {
           style={StyleSheet.absoluteFill}
           className="bg-gray-300 items-center justify-center"
         >
+          <AppMap
+            initialRegion={{
+              latitude: 6.5244,
+              longitude: 3.3792,
+              latitudeDelta: 0.0922,
+              longitudeDelta: 0.0421,
+            }}
+            markers={[
+              {
+                id: "pickup",
+                coordinate: { latitude: 6.5244, longitude: 3.3792 },
+                title: "Pickup",
+                description: "Houston Texas",
+                pinColor: "green",
+              },
+              {
+                id: "dropoff",
+                coordinate: { latitude: 6.455, longitude: 3.3941 },
+                title: "Dropoff",
+                description: "Downtown Houston",
+                pinColor: "red",
+              },
+            ]}
+          />
           <Text className="text-gray-500 font-body">Map Background</Text>
         </View>
       </GestureDetector>
