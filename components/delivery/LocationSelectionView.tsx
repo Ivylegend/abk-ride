@@ -25,9 +25,27 @@ interface LocationSelectionViewProps {
 }
 
 const recentLocations = [
-  { id: "1", name: "Abeokuta St 8", area: "Mainland, Lagos" },
-  { id: "2", name: "University Of Lagos, Akoka", area: "Mainland, Lagos" },
-  { id: "3", name: "54 Lambo Joseph Street", area: "Mainland, Lagos" },
+  {
+    id: "1",
+    name: "Abeokuta St 8",
+    area: "Mainland, Lagos",
+    lat: 6.5833,
+    lng: 3.3333,
+  },
+  {
+    id: "2",
+    name: "University Of Lagos, Akoka",
+    area: "Mainland, Lagos",
+    lat: 6.5167,
+    lng: 3.3983,
+  },
+  {
+    id: "3",
+    name: "54 Lambo Joseph Street",
+    area: "Mainland, Lagos",
+    lat: 6.5333,
+    lng: 3.3833,
+  },
 ];
 
 const LocationSelectionView = ({
@@ -162,7 +180,7 @@ const LocationSelectionView = ({
         {recentLocations.map((loc) => (
           <TouchableOpacity
             key={loc.id}
-            onPress={() => onSelectLocation(loc.name)}
+            onPress={() => onSelectLocation(loc.name, loc.lat, loc.lng)}
             className="flex-row items-center py-5 border-b border-gray-50"
           >
             <View className="w-12">

@@ -165,7 +165,13 @@ const Sidebar = (props: DrawerContentComponentProps) => {
       {/* Toggle Button */}
       <View className="p-6 mb-8">
         <Button
-          title={isRider ? "Customer Mode" : "Become a Rider"}
+          title={
+            isRider
+              ? "Customer Mode"
+              : user?.role === "rider"
+                ? "Rider Mode"
+                : "Become a Rider"
+          }
           onPress={() => {
             if (!isRider && user?.role !== "rider") {
               router.push("/rider/onboarding/personal-info");
