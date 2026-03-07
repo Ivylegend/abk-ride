@@ -1,8 +1,13 @@
 import { OrderRead } from "@/lib/actions/orders.actions";
+import {
+  getMyRiderProfile,
+  updateMyLocation,
+} from "@/lib/actions/riders.actions";
 import { Ionicons } from "@expo/vector-icons";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Image } from "expo-image";
-import React, { useState } from "react";
-import { Text, TouchableOpacity, View } from "react-native";
+import React, { useEffect, useState } from "react";
+import { ActivityIndicator, Text, TouchableOpacity, View } from "react-native";
 import Button from "../ui/button";
 import SlideButton from "./SlideButton";
 
@@ -29,26 +34,84 @@ const RiderView = ({
   onPickupComplete,
   onDropoffComplete,
 }: RiderViewProps) => {
+  const queryClient = useQueryClient();
   const [activeStep, setActiveStep] = useState<RiderStep>("OFFLINE");
 
-  const step = activeStep;
+  const { data: riderProfile, isLoading: isProfileLoading } = useQuery({
+    queryKey: ["riderProfile"],
+    queryFn: getMyRiderProfile,
+  });
+
+  const { mutate: toggleAvailability, isPending: isUpdatingAvailability } =
+    useMutation({
+      mutationFn: (newStatus: boolean) =>
+        updateMyLocation({
+          is_available: newStatus,
+          current_lat: null,
+          current_lng: null,
+        }),
+      onSuccess: (updatedProfile) => {
+        queryClient.setQueryData(["riderProfile"], updatedProfile);
+      },
+    });
+
+  useEffect(() => {
+    if (currentOrder) {
+      if (
+        currentOrder.status === "searching" ||
+        currentOrder.status === "rider_assigned"
+      ) {
+        setActiveStep("INCOMING");
+      } else if (currentOrder.status === "accepted") {
+        setActiveStep("ACCEPTED");
+      } else if (
+        currentOrder.status === "picked_up" ||
+        currentOrder.status === "in_transit"
+      ) {
+        setActiveStep("PICKED_UP");
+      }
+    } else if (riderProfile) {
+      setActiveStep(riderProfile.is_available ? "ONLINE" : "OFFLINE");
+    }
+  }, [currentOrder, riderProfile]);
+
+  const handleToggleAvailability = () => {
+    if (!riderProfile) return;
+    toggleAvailability(!riderProfile.is_available);
+  };
+
+  if (isProfileLoading && !riderProfile) {
+    return (
+      <View className="py-10 items-center justify-center">
+        <ActivityIndicator color="#D80606" />
+      </View>
+    );
+  }
+
+  const step = currentOrder
+    ? activeStep
+    : activeStep === "OFFLINE"
+      ? "OFFLINE"
+      : "ONLINE";
 
   if (step === "OFFLINE" || step === "ONLINE") {
     return (
       <View className="py-2">
         <View className="flex-row justify-between mb-8 px-2">
           <View>
-            <Text className="text-gray-400 font-body mb-2">
+            <Text className="text-gray-400 font-body mb-2 text-xs uppercase tracking-wider">
               Trips Completed
             </Text>
             <Text className="text-3xl font-heading-bold text-black">
-              12 / 16
+              {riderProfile?.total_jobs || 0}
             </Text>
           </View>
           <View>
-            <Text className="text-gray-400 font-body mb-2">Online Hours</Text>
+            <Text className="text-gray-400 font-body mb-2 text-xs uppercase tracking-wider">
+              Online Hours
+            </Text>
             <Text className="text-3xl font-heading-bold text-black">
-              12 : 02 : 78
+              {riderProfile?.total_online_hours || 0}h
             </Text>
           </View>
         </View>
@@ -56,14 +119,13 @@ const RiderView = ({
         <View className="flex-row">
           <Button
             title={step === "OFFLINE" ? "Go Online" : "Go Offline"}
-            onPress={() =>
-              setActiveStep(step === "OFFLINE" ? "INCOMING" : "OFFLINE")
-            }
+            onPress={handleToggleAvailability}
+            isLoading={isUpdatingAvailability}
             className={
               step === "ONLINE" ? "bg-gray-200 flex-1" : "bg-primary flex-1"
             }
             textStyle={{
-              color: "white",
+              color: step === "ONLINE" ? "black" : "white",
               fontFamily: "NunitoSans_700Bold",
             }}
           />
@@ -76,7 +138,7 @@ const RiderView = ({
     return (
       <View className="py-2">
         <Text className="text-2xl font-heading-bold text-black mb-6">
-          N12,000 Ride
+          N{Number(currentOrder?.total_amount || 0).toLocaleString()} Ride
         </Text>
         <View className="h-[2px] bg-primary w-full mb-6" />
 
@@ -88,10 +150,10 @@ const RiderView = ({
           </View>
           <View className="flex-1">
             <Text className="text-base font-body-semibold text-black mb-4">
-              Abeokuta St 8
+              {currentOrder?.pickup_address}
             </Text>
             <Text className="text-base font-body-semibold text-black">
-              University Of Lagos, Akoka
+              {currentOrder?.dropoff_address}
             </Text>
           </View>
         </View>
@@ -146,6 +208,28 @@ const RiderView = ({
         <TouchableOpacity className="h-12 w-12 rounded-full border border-gray-200 items-center justify-center">
           <Ionicons name="call-outline" size={24} color="black" />
         </TouchableOpacity>
+      </View>
+
+      <View className="flex-row mb-10">
+        <View className="items-center mr-4 pt-1">
+          <View className="h-4 w-4 rounded-full bg-blue-700" />
+          <View className="w-[1px] h-8 border-l border-dashed border-black my-1" />
+          <View className="h-4 w-4 rounded-full bg-oliveGreen" />
+        </View>
+        <View className="flex-1">
+          <Text
+            className="text-base font-body-semibold text-black mb-4"
+            numberOfLines={1}
+          >
+            {currentOrder?.pickup_address}
+          </Text>
+          <Text
+            className="text-base font-body-semibold text-black"
+            numberOfLines={1}
+          >
+            {currentOrder?.dropoff_address}
+          </Text>
+        </View>
       </View>
 
       {step === "ACCEPTED" && (
