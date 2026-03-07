@@ -15,24 +15,39 @@ export const connectOrdersSSE = (
   orderEventSource = new EventSource(url);
 
   orderEventSource.addEventListener("open", () => {
-    console.log("Orders SSE connected");
+    console.log("Orders SSE: Connection established");
   });
 
-  orderEventSource.addEventListener("order", (event: any) => {
+  const handleOrderUpdate = (event: any) => {
+    console.log(`Orders SSE: Received '${event.type}' event`, event.data);
     try {
+      if (!event.data) {
+        console.warn(
+          `Orders SSE: Event '${event.type}' received with empty data`,
+        );
+        return;
+      }
       const data: OrderRead = JSON.parse(event.data);
       onOrderUpdate(data);
     } catch (err) {
-      console.error("Order parse error", err);
+      console.error(
+        `Orders SSE: Failed to parse order data from '${event.type}'`,
+        err,
+      );
+      console.debug("Orders SSE: Raw data causing failure:", event.data);
     }
-  });
+  };
 
-  orderEventSource.addEventListener("heartbeat", () => {
-    console.log("Orders heartbeat");
+  orderEventSource.addEventListener("order" as any, handleOrderUpdate);
+  orderEventSource.addEventListener("new_order" as any, handleOrderUpdate);
+  orderEventSource.addEventListener("message" as any, handleOrderUpdate);
+
+  orderEventSource.addEventListener("heartbeat" as any, () => {
+    console.log("Orders SSE: Heartbeat received");
   });
 
   orderEventSource.addEventListener("error", (error: any) => {
-    console.log("Orders SSE error", error);
+    console.log("Orders SSE: Stream error", error);
   });
 
   return orderEventSource;
