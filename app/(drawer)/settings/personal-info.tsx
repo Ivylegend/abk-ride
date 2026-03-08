@@ -1,4 +1,5 @@
 import Button from "@/components/ui/button";
+import Input from "@/components/ui/input";
 import { updateProfile, updateProfileImage } from "@/lib/actions/auth.actions";
 import { getErrorMessage } from "@/lib/client";
 import { useAuthStore } from "@/store/auth-store";
@@ -72,7 +73,6 @@ const PersonalInfoScreen = () => {
         first_name: firstName,
         last_name: lastName,
         phone_number: phone,
-        email: email,
       });
       queryClient.invalidateQueries({ queryKey: ["current-user"] });
       Alert.alert("Success", "Profile updated successfully");
@@ -102,13 +102,14 @@ const PersonalInfoScreen = () => {
           <TouchableOpacity
             onPress={handleUpdateImage}
             disabled={uploading}
-            className="w-32 h-32 rounded-full bg-gray-100 items-center justify-center overflow-hidden relative border border-gray-50 shadow-sm"
+            className="w-32 h-32 rounded-full bg-gray-100 items-center justify-center relative border border-gray-50 shadow-sm"
           >
             {user?.image?.url ? (
               <Image
                 source={user.image.url}
-                className="w-full h-full"
+                className="w-full h-full rounded-full"
                 contentFit="cover"
+                style={{ width: 128, height: 128, borderRadius: "50%" }}
               />
             ) : (
               <Ionicons name="person" size={80} color="#D1D5DB" />
@@ -119,7 +120,10 @@ const PersonalInfoScreen = () => {
                 <ActivityIndicator size="small" color="#ffffff" />
               </View>
             ) : (
-              <View className="absolute bottom-2 right-2 bg-red-600 rounded-full h-8 w-8 items-center justify-center border-2 border-white">
+              <View
+                style={{ bottom: -10, right: -2, elevation: 5, zIndex: 10 }}
+                className="absolute bg-red-600 rounded-full h-8 w-8 items-center justify-center border-2 border-white"
+              >
                 <Ionicons name="add" size={20} color="white" />
               </View>
             )}
@@ -127,76 +131,55 @@ const PersonalInfoScreen = () => {
         </View>
 
         {/* Form Fields */}
-        <View className="gap-y-6">
+        <View className="gap-y-1">
           <View>
-            <Text className="text-gray-500 font-body-bold mb-2 ml-1">
-              First Name
-            </Text>
-            <View className="h-14 border border-gray-200 rounded-2xl bg-white px-4 justify-center">
-              <TextInput
-                value={firstName}
-                onChangeText={setFirstName}
-                placeholder="Enter First Name"
-                className="text-lg font-body text-black"
-                placeholderTextColor="#9CA3AF"
-              />
-            </View>
+            <Input
+              label="First Name"
+              placeholder="Enter First Name"
+              value={firstName}
+              onChangeText={setFirstName}
+            />
           </View>
 
           <View>
-            <Text className="text-gray-500 font-body-bold mb-2 ml-1">
-              Last Name
-            </Text>
-            <View className="h-14 border border-gray-200 rounded-2xl bg-white px-4 justify-center">
-              <TextInput
-                value={lastName}
-                onChangeText={setLastName}
-                placeholder="Enter Last Name"
-                className="text-lg font-body text-black"
-                placeholderTextColor="#9CA3AF"
-              />
-            </View>
+            <Input
+              label="Last Name"
+              placeholder="Enter Last Name"
+              value={lastName}
+              onChangeText={setLastName}
+            />
           </View>
 
           <View>
-            <Text className="text-gray-500 font-body-bold mb-2 ml-1">
-              Phone Number
-            </Text>
-            <View className="h-14 border border-gray-200 rounded-2xl bg-white px-4 justify-center">
-              <TextInput
-                value={phone}
-                onChangeText={setPhone}
-                placeholder="Enter Phone Number"
-                className="text-lg font-body text-black"
-                keyboardType="phone-pad"
-                placeholderTextColor="#9CA3AF"
-              />
-            </View>
+            <Input
+              label="Phone Number"
+              placeholder="Enter Phone Number"
+              value={phone}
+              onChangeText={setPhone}
+              keyboardType="phone-pad"
+            />
           </View>
 
-          <View className="mb-8">
-            <Text className="text-gray-500 font-body-bold mb-2 ml-1">
-              Email Address
-            </Text>
-            <View className="h-14 border border-gray-200 rounded-2xl bg-white px-4 justify-center">
-              <TextInput
-                value={email}
-                onChangeText={setEmail}
-                placeholder="Enter Email Address"
-                className="text-lg font-body text-black"
-                keyboardType="email-address"
-                autoCapitalize="none"
-                placeholderTextColor="#9CA3AF"
-              />
-            </View>
+          <View>
+            <Input
+              label="Email"
+              placeholder="Enter your email"
+              value={email}
+              onChangeText={setEmail}
+              disabled
+            />
           </View>
 
           <Button
             title="Save"
             onPress={handleSave}
             isLoading={loading}
-            className="bg-red-600 h-16 rounded-2xl"
-            textStyle={{ fontFamily: "NunitoSans_700Bold", color: "white" }}
+            className="bg-red-600 h-14 rounded-2xl"
+            textStyle={{
+              fontFamily: "NunitoSans_700Bold",
+              color: "white",
+              fontSize: 16,
+            }}
           />
         </View>
         <View className="h-10" />

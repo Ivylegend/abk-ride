@@ -118,7 +118,10 @@ export const login = async (
 export const register = (data: RegisterRequest) =>
   apiClient.post("/api/v1/auth/register", data);
 
-export const logout = () => apiClient.post("/api/v1/auth/logout");
+export const logout = () => {
+  const res = apiClient.post("/api/v1/auth/logout");
+  return res;
+};
 
 export const getCurrentUser = async (): Promise<
   ApiSuccessResponse<CurrentUser>

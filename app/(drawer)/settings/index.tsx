@@ -15,7 +15,7 @@ const SettingsIndex = () => {
   const navigation = useNavigation<DrawerNavigationProp<any>>();
   const { user, clearAuth } = useAuthStore();
   const { userType } = useUserType();
-  const isRider = userType === "rider";
+  const isRider = userType === "rider";  
 
   const { data: riderProfile } = useQuery({
     queryKey: ["riderProfile"],
@@ -95,7 +95,7 @@ const SettingsIndex = () => {
     },
   ];
 
-  const rating = isRider ? riderProfile?.avg_rating || 0 : 4.5;
+  const rating = (isRider && riderProfile?.avg_rating) || 0;
 
   return (
     <SafeAreaView className="flex-1 bg-white" edges={["top"]}>
@@ -121,6 +121,7 @@ const SettingsIndex = () => {
                 source={user.image.url}
                 className="w-full h-full"
                 contentFit="cover"
+                style={{ width: 128, height: 128 }}
               />
             ) : (
               <Ionicons name="person" size={70} color="#D1D5DB" />

@@ -1,7 +1,6 @@
 import Button from "@/components/ui/button";
-import { changePassword, forgotPassword } from "@/lib/actions/auth.actions";
+import { changePassword } from "@/lib/actions/auth.actions";
 import { getErrorMessage } from "@/lib/client";
-import { useAuthStore } from "@/store/auth-store";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
@@ -17,7 +16,6 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 const ChangePasswordScreen = () => {
   const router = useRouter();
-  const { user } = useAuthStore();
 
   const [oldPassword, setOldPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -54,27 +52,6 @@ const ChangePasswordScreen = () => {
     }
   };
 
-  const handleForgotPassword = async () => {
-    if (!user?.email) {
-      Alert.alert("Error", "Email not found. Please contact support.");
-      return;
-    }
-
-    try {
-      setLoading(true);
-      await forgotPassword(user.email);
-      Alert.alert("Success", "Password reset instructions sent to your email.");
-      router.push({
-        pathname: "/(auth)/verify" as any,
-        params: { email: user.email, type: "forgot_password" },
-      });
-    } catch (err: any) {
-      Alert.alert("Error", getErrorMessage(err));
-    } finally {
-      setLoading(false);
-    }
-  };
-
   return (
     <SafeAreaView className="flex-1 bg-white" edges={["top"]}>
       {/* Header */}
@@ -92,11 +69,6 @@ const ChangePasswordScreen = () => {
           <View>
             <View className="flex-row justify-between items-center mb-2 ml-1">
               <Text className="text-gray-500 font-body-bold">Old Password</Text>
-              <TouchableOpacity onPress={handleForgotPassword}>
-                <Text className="text-red-500 font-body-bold text-sm">
-                  Forgot Password?
-                </Text>
-              </TouchableOpacity>
             </View>
             <View className="h-16 border border-gray-200 rounded-2xl bg-white px-4 flex-row items-center">
               <TextInput
@@ -173,7 +145,7 @@ const ChangePasswordScreen = () => {
             title="Change Password"
             onPress={handleChangePassword}
             isLoading={loading}
-            className="bg-red-600 h-16 rounded-2xl"
+            className="bg-red-600 h-14 rounded-2xl"
             textStyle={{ fontFamily: "NunitoSans_700Bold", color: "white" }}
           />
         </View>
