@@ -1,7 +1,12 @@
 import { useCurrentLocation } from "@/hooks/use-current-location";
 import React, { useEffect, useState } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
-import MapView, { MapViewProps, Marker, Region } from "react-native-maps";
+import MapView, {
+  MapViewProps,
+  Marker,
+  Polyline,
+  Region,
+} from "react-native-maps";
 
 export interface MapMarker {
   id: string;
@@ -17,12 +22,14 @@ export interface MapMarker {
 interface AppMapProps extends MapViewProps {
   useCurrentLocationAsInitial?: boolean;
   markers?: MapMarker[];
+  routeCoordinates?: { latitude: number; longitude: number }[];
   loadingComponent?: React.ReactNode;
 }
 
 export default function AppMap({
   useCurrentLocationAsInitial = false,
   markers = [],
+  routeCoordinates = [],
   loadingComponent,
   initialRegion: initialRegionProp,
   ...mapProps
@@ -75,6 +82,14 @@ export default function AppMap({
           pinColor={marker.pinColor}
         />
       ))}
+      {routeCoordinates.length > 0 && (
+        <Polyline
+          coordinates={routeCoordinates}
+          strokeColor="#D80606"
+          strokeWidth={3}
+          lineDashPattern={[5, 10]}
+        />
+      )}
     </MapView>
   );
 }

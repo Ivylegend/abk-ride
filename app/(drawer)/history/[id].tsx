@@ -148,6 +148,7 @@ export default function OrderDetailsScreen() {
         <View className="mx-6 h-48 bg-gray-100 rounded-3xl overflow-hidden mt-4">
           <AppMap
             markers={markers}
+            routeCoordinates={markers.map((m) => m.coordinate)}
             initialRegion={initialRegion}
             scrollEnabled={false}
             zoomEnabled={false}
