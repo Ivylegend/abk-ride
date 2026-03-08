@@ -147,8 +147,10 @@ export const updateProfileImage = async (
   return response.data;
 };
 
-export const updateProfile = (data: Partial<RegisterRequest>) =>
-  apiClient.patch("/api/v1/auth/update-profile", data);
+export const updateProfile = async (data: Partial<RegisterRequest>) => {
+  const response = await apiClient.patch("/api/v1/auth/update-profile", data);
+  return response.data;
+};
 
 export const sendOtp = (data: EmailVerificationRequest) =>
   apiClient.post("/api/v1/auth/send-otp", data);

@@ -1,3 +1,4 @@
+import { logout } from "@/lib/actions/auth.actions";
 import { getMyRiderProfile } from "@/lib/actions/riders.actions";
 import { useAuthStore } from "@/store/auth-store";
 import { useUserType } from "@/store/use-user-type";
@@ -15,7 +16,7 @@ const SettingsIndex = () => {
   const navigation = useNavigation<DrawerNavigationProp<any>>();
   const { user, clearAuth } = useAuthStore();
   const { userType } = useUserType();
-  const isRider = userType === "rider";  
+  const isRider = userType === "rider";
 
   const { data: riderProfile } = useQuery({
     queryKey: ["riderProfile"],
@@ -30,7 +31,13 @@ const SettingsIndex = () => {
         text: "Logout",
         style: "destructive",
         onPress: async () => {
-          await clearAuth();
+          try {
+            await logout();
+          } catch (error) {
+            console.error("Logout error:", error);
+          } finally {
+            await clearAuth();
+          }
         },
       },
     ]);

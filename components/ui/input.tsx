@@ -12,9 +12,16 @@ interface InputProps extends TextInputProps {
   label?: string;
   error?: string;
   isPassword?: boolean;
+  disabled?: boolean;
 }
 
-const Input = ({ label, error, isPassword, ...props }: InputProps) => {
+const Input = ({
+  label,
+  error,
+  isPassword,
+  disabled,
+  ...props
+}: InputProps) => {
   const [showPassword, setShowPassword] = React.useState(false);
 
   return (
@@ -29,11 +36,12 @@ const Input = ({ label, error, isPassword, ...props }: InputProps) => {
       )}
       <View className="relative">
         <TextInput
-          className={`w-full rounded-xl border-[1px] border-gray-200 bg-white px-4 h-12 flex justify-center items-center text-base font-body text-gray-900 ${
-            error ? "border-primary" : "focus:border-primary"
-          }`}
+          className={`w-full rounded-xl border-[1px] border-gray-200 px-4 h-14 flex justify-center items-center text-base font-body ${
+            disabled ? "bg-gray-100 text-gray-500" : "bg-white text-gray-900"
+          } ${error ? "border-primary" : "focus:border-primary"}`}
           placeholderTextColor="#9CA3AF"
           secureTextEntry={isPassword && !showPassword}
+          editable={!disabled}
           {...props}
           style={{ fontFamily: "NunitoSans_400Medium", fontSize: 16 }}
           autoCapitalize="none"
