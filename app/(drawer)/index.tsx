@@ -66,8 +66,8 @@ export default function HomeScreen() {
               longitude: pickupCoords
                 ? pickupCoords.lng
                 : location.coords.longitude,
-              latitudeDelta: 0.01,
-              longitudeDelta: 0.01,
+              latitudeDelta: 0.05,
+              longitudeDelta: 0.05,
             }}
             markers={[
               {
