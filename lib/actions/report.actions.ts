@@ -19,7 +19,7 @@ export interface ContactRead {
 export const createReport = async (
   data: ContactCreate,
 ): Promise<ContactRead> => {
-  const response = await apiClient.post<ContactRead>("/api/v1/contact", data);
+  const response = await apiClient.post<ContactRead>("/api/v1/contact/", data);
 
   return response.data;
 };
