@@ -105,13 +105,13 @@ export default function ReportIssueScreen() {
             title="Send Report"
             isLoading={isLoading}
             disabled={isLoading || !description.trim()}
-            className={`h-14 rounded-2xl ${
+            className={`h-14 items-center justify-center rounded-2xl ${
               !description.trim()
                 ? "bg-gray-300 border-gray-300"
                 : "bg-primary border-primary"
             }`}
             textStyle={{
-              fontSize: 18,
+              fontSize: 16,
               fontFamily: "NunitoSans_700Bold",
               color: !description.trim() ? "#9CA3AF" : "white",
             }}

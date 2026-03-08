@@ -1,6 +1,8 @@
 // orders.actions.ts
 
 import { apiClient } from "../client";
+import { CurrentUser } from "./auth.actions";
+import { RiderRead } from "./riders.actions";
 
 export type UUID = string;
 
@@ -40,8 +42,8 @@ export interface OrderActivate {
 
 export interface OrderRead {
   id: UUID;
-  customer_id: UUID;
-  rider_id?: UUID;
+  customer?: CurrentUser;
+  rider?: RiderRead;
   pickup_address: string;
   pickup_lat: string;
   pickup_lng: string;

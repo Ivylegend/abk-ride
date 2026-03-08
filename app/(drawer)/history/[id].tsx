@@ -1,4 +1,6 @@
+import AppMap from "@/components/AppMap";
 import { getOrderById } from "@/lib/actions/orders.actions";
+import { useUserType } from "@/store/use-user-type";
 import { Ionicons } from "@expo/vector-icons";
 import { useQuery } from "@tanstack/react-query";
 import { Image } from "expo-image";
@@ -6,6 +8,8 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import React from "react";
 import {
   ActivityIndicator,
+  Alert,
+  Linking,
   ScrollView,
   Text,
   TouchableOpacity,
@@ -16,6 +20,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 export default function OrderDetailsScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams();
+  const { userType } = useUserType();
+  const isRider = userType === "rider";
 
   const { data: order, isLoading } = useQuery({
     queryKey: ["order", id],
@@ -50,6 +56,56 @@ export default function OrderDetailsScreen() {
     "in_transit",
   ].includes(order.status);
 
+  // Dynamic Profile Image (other person)
+  const otherUserImage = isRider
+    ? order.customer?.image?.url
+    : order.rider?.account?.image?.url;
+
+  const handleCall = () => {
+    const phoneNumber = isRider
+      ? order.recipient_phone
+      : order.rider?.account?.phone_number;
+    if (phoneNumber) {
+      Linking.openURL(`tel:${phoneNumber}`);
+    } else {
+      Alert.alert("Error", "Phone number not available");
+    }
+  };
+
+  const markers = [
+    {
+      id: "pickup",
+      coordinate: {
+        latitude: parseFloat(order.pickup_lat),
+        longitude: parseFloat(order.pickup_lng),
+      },
+      title: "Pickup",
+      pinColor: "blue",
+    },
+    {
+      id: "dropoff",
+      coordinate: {
+        latitude: parseFloat(order.dropoff_lat),
+        longitude: parseFloat(order.dropoff_lng),
+      },
+      title: "Delivery",
+      pinColor: "green",
+    },
+  ];
+
+  const initialRegion = {
+    latitude:
+      (parseFloat(order.pickup_lat) + parseFloat(order.dropoff_lat)) / 2,
+    longitude:
+      (parseFloat(order.pickup_lng) + parseFloat(order.dropoff_lng)) / 2,
+    latitudeDelta:
+      Math.abs(parseFloat(order.pickup_lat) - parseFloat(order.dropoff_lat)) *
+      2,
+    longitudeDelta:
+      Math.abs(parseFloat(order.pickup_lng) - parseFloat(order.dropoff_lng)) *
+      2,
+  };
+
   return (
     <SafeAreaView className="flex-1 bg-white" edges={["top"]}>
       {/* Header */}
@@ -75,20 +131,26 @@ export default function OrderDetailsScreen() {
             })}
           </Text>
         </View>
-        <View className="h-10 w-10 rounded-full overflow-hidden bg-gray-100">
-          <Image
-            source="https://images.unsplash.com/photo-1542909168-82c3e7fdca5c?q=80&w=200&auto=format&fit=crop"
-            style={{ width: "100%", height: "100%" }}
-          />
+        <View className="h-10 w-10 rounded-full overflow-hidden bg-gray-100 items-center justify-center">
+          {otherUserImage ? (
+            <Image
+              source={otherUserImage}
+              style={{ width: "100%", height: "100%" }}
+            />
+          ) : (
+            <Ionicons name="person" size={24} color="#D1D5DB" />
+          )}
         </View>
       </View>
 
       <ScrollView className="flex-1">
-        {/* Mock Map */}
+        {/* Real Map */}
         <View className="mx-6 h-48 bg-gray-100 rounded-3xl overflow-hidden mt-4">
-          <Image
-            source="https://maps.googleapis.com/maps/api/staticmap?center=6.5244,3.3792&zoom=14&size=600x400&key=YOUR_API_KEY"
-            style={{ width: "100%", height: "100%" }}
+          <AppMap
+            markers={markers}
+            initialRegion={initialRegion}
+            scrollEnabled={false}
+            zoomEnabled={false}
           />
         </View>
 
@@ -178,9 +240,12 @@ export default function OrderDetailsScreen() {
         <View className="px-6 mt-12 mb-8">
           {isOngoing ? (
             <>
-              <TouchableOpacity className="h-16 bg-gray-50 rounded-2xl items-center justify-center mb-4">
+              <TouchableOpacity
+                onPress={handleCall}
+                className="h-16 bg-gray-50 rounded-2xl items-center justify-center mb-4"
+              >
                 <Text className="text-black font-heading-bold text-lg">
-                  Call Rider
+                  {isRider ? "Call Receiver" : "Call Rider"}
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity
