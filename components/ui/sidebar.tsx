@@ -1,3 +1,4 @@
+import { getMyRiderProfile } from "@/lib/actions/riders.actions";
 import { useAuthStore } from "@/store/auth-store";
 import { useUserType } from "@/store/use-user-type";
 import {
@@ -8,7 +9,7 @@ import {
 import { DrawerContentComponentProps } from "@react-navigation/drawer";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
-import React from "react";
+import React, { useState } from "react";
 import { ScrollView, Text, TouchableOpacity, View } from "react-native";
 import Button from "./button";
 
@@ -16,6 +17,7 @@ const Sidebar = (props: DrawerContentComponentProps) => {
   const { user } = useAuthStore();
   const { userType, toggleUserType } = useUserType();
   const router = useRouter();
+  const [isLoading, setIsLoading] = useState(false);
 
   // For now, prioritize local toggle state for testing
   const isRider = userType === "rider";
@@ -172,13 +174,55 @@ const Sidebar = (props: DrawerContentComponentProps) => {
                 ? "Rider Mode"
                 : "Become a Rider"
           }
-          onPress={() => {
-            if (!isRider && user?.role !== "rider") {
-              router.push("/rider/onboarding/personal-info");
-            } else {
+          onPress={async () => {
+            if (isRider) {
               toggleUserType();
+              return;
+            }
+
+            try {
+              setIsLoading(true);
+              const profile = await getMyRiderProfile();
+
+              // Check for mandatory fields
+              const isComplete =
+                profile.nin &&
+                profile.settlement_bank &&
+                profile.account_number &&
+                profile.plate_number &&
+                profile.vehicle_brand &&
+                profile.vehicle_model &&
+                profile.vehicle_color;
+
+              if (!isComplete) {
+                if (!profile.plate_number) {
+                  router.push("/rider/onboarding/vehicle-info");
+                } else {
+                  // Fallback to initial step if unsure
+                  router.push("/rider/onboarding/personal-info");
+                }
+              } else {
+                toggleUserType();
+              }
+            } catch (error: any) {
+              // If profile doesn't exist (404), go to onboarding
+              if (error?.response?.status === 404 || error?.status === 404) {
+                router.push("/rider/onboarding/personal-info");
+              } else {
+                console.error("Rider check failed:", error);
+                // Even if API fails, we could allow toggle for testing,
+                // but let's be strict as requested.
+                // Alert.alert("Error", "Could not verify rider status.");
+
+                // For better UX during development, if it's not a 404, maybe just let them in?
+                // No, user specifically asked to check details.
+                router.push("/rider/onboarding/personal-info");
+              }
+            } finally {
+              setIsLoading(false);
             }
           }}
+          isLoading={isLoading}
           textStyle={{ fontSize: 16, fontFamily: "NunitoSans_700Bold" }}
         />
       </View>
