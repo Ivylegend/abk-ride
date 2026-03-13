@@ -73,6 +73,7 @@ const CourierDeliverySheet = ({
   } = useDeliveryStore();
 
   const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
   const [activeInput, setActiveInput] = useState<"pickup" | "dropoff">(
     "pickup",
   );
@@ -125,16 +126,23 @@ const CourierDeliverySheet = ({
 
   // Customer Logic: Auto-transition to READY
   useEffect(() => {
-    if (!isRider && pickup && dropoff && phone && currentStep === "INPUT") {
+    if (
+      !isRider &&
+      pickup &&
+      dropoff &&
+      phone &&
+      email &&
+      currentStep === "INPUT"
+    ) {
       setCurrentStep("READY");
     } else if (
       !isRider &&
-      (!pickup || !dropoff || !phone) &&
+      (!pickup || !dropoff || !phone || !email) &&
       currentStep === "READY"
     ) {
       setCurrentStep("INPUT");
     }
-  }, [pickup, dropoff, phone, currentStep, isRider, setCurrentStep]);
+  }, [pickup, dropoff, phone, email, currentStep, isRider, setCurrentStep]);
 
   const resetCustomerForm = useCallback(() => {
     setCurrentStep("INPUT");
@@ -261,7 +269,7 @@ const CourierDeliverySheet = ({
           lat: dropoffCoords?.lat || 6.455,
           lng: dropoffCoords?.lng || 3.3941,
         },
-        receiver: { recipient_phone: phone, recipient_email: "" },
+        receiver: { recipient_phone: phone, recipient_email: email },
       });
       if (response) {
         setActiveOrder(response);
@@ -413,6 +421,8 @@ const CourierDeliverySheet = ({
               dropoff={dropoff}
               phone={phone}
               setPhone={setPhone}
+              email={email}
+              setEmail={setEmail}
               orderBids={orderBids}
               currentOrder={activeOrder}
               deliveryPreview={deliveryPreview}

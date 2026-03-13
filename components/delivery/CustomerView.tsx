@@ -23,6 +23,8 @@ interface CustomerViewProps {
   dropoff: string;
   phone: string;
   setPhone: (val: string) => void;
+  email: string;
+  setEmail: (val: string) => void;
   orderBids: OrderBid[];
   currentOrder: OrderRead | null;
   deliveryPreview: PreviewDeliveryPriceResponse | null;
@@ -43,6 +45,8 @@ const CustomerView = ({
   dropoff,
   phone,
   setPhone,
+  email,
+  setEmail,
   orderBids,
   currentOrder,
   deliveryPreview,
@@ -227,11 +231,36 @@ const CustomerView = ({
             value={phone}
             onChangeText={setPhone}
             editable={!isLocked}
-            className={`flex-1 font-body text-lg border h-14 px-2 rounded-xl border-[#D9D9D999] pb-1 ${
+            className={`flex-1 font-body text-lg border h-14 px-4 rounded-xl border-[#D9D9D999] pb-1 ${
               isLocked ? "text-gray-500" : "text-black"
             }`}
           />
         </View>
+
+        {/* Email Field */}
+        <View className="flex-row items-center mb-1">
+          <MaterialIcons
+            name="email"
+            size={24}
+            color="black"
+            className="mr-3"
+          />
+          <TextInput
+            placeholder="Recipient Email Address"
+            placeholderTextColor="#9CA3AF"
+            keyboardType="email-address"
+            autoCapitalize="none"
+            value={email}
+            onChangeText={setEmail}
+            editable={!isLocked}
+            className={`flex-1 font-body text-lg border h-14 px-4 rounded-xl border-[#D9D9D999] pb-1 ${
+              isLocked ? "text-gray-500" : "text-black"
+            }`}
+          />
+        </View>
+        <Text className="text-[10px] font-body text-gray-400 ml-9 mb-4">
+          Verification of receipt of items would be sent here
+        </Text>
 
         {/* Vehicle Selection - Motorbike Card */}
         {!isKeyboardVisible &&
@@ -239,7 +268,8 @@ const CustomerView = ({
           currentStep !== "SEARCHING" &&
           pickup &&
           dropoff &&
-          phone && (
+          phone &&
+          email && (
             <View className="bg-gray-50 p-5 rounded-2xl flex-row items-center justify-between mb-8">
               <View className="flex-row items-center">
                 <View className="h-14 w-14 bg-white rounded-xl items-center justify-center mr-4 shadow-sm">
