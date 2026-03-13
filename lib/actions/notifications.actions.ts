@@ -47,3 +47,13 @@ export const markNotificationAsRead = async (
   );
   return response.data;
 };
+
+export const registerPushToken = async (
+  token: string,
+): Promise<{ message: string }> => {
+  const response = await apiClient.post<{ message: string }>(
+    "/api/v1/notifications/push-token",
+    { token },
+  );
+  return response.data;
+};

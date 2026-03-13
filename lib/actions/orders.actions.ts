@@ -43,7 +43,7 @@ export interface OrderActivate {
 export interface OrderRead {
   id: UUID;
   customer?: CurrentUser;
-  rider?: RiderRead;
+  rider?: RiderRead | CurrentUser;
   pickup_address: string;
   pickup_lat: string;
   pickup_lng: string;
@@ -72,11 +72,12 @@ export interface OrderBid {
   id: UUID;
   order_id: UUID;
   rider_id: UUID;
-  bid_lat: string;
-  bid_lng: string;
+  bid_lat: string | number;
+  bid_lng: string | number;
   status: string;
   created_at: string;
-  updated_at: string;
+  updated_at?: string;
+  rider?: CurrentUser;
 }
 
 export interface PreviewDeliveryPriceInput {

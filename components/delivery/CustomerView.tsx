@@ -5,6 +5,7 @@ import {
 } from "@/lib/actions/orders.actions";
 import { Ionicons, MaterialIcons } from "@expo/vector-icons";
 import { Image } from "expo-image";
+import * as WebBrowser from "expo-web-browser";
 import React from "react";
 import {
   ActivityIndicator,
@@ -57,6 +58,10 @@ const CustomerView = ({
 }: CustomerViewProps) => {
   const isLocked = currentStep !== "INPUT" && currentStep !== "READY";
 
+  const getRiderAccount = (rider?: any) => {
+    if (!rider) return null;
+    return rider.account || rider;
+  };
   return (
     <View>
       {/* Title Section */}
@@ -97,43 +102,46 @@ const CustomerView = ({
                 className="mt-4 max-h-60"
                 showsVerticalScrollIndicator={false}
               >
-                {orderBids.map((bid) => (
-                  <View
-                    key={bid.id}
-                    className="bg-gray-50 p-4 rounded-2xl flex-row items-center justify-between mb-3 border border-gray-100"
-                  >
-                    <View className="flex-row items-center flex-1">
-                      <View className="h-12 w-12 rounded-full overflow-hidden mr-3 bg-gray-200 items-center justify-center">
-                        {(bid as any).rider?.image?.url ? (
-                          <Image
-                            source={(bid as any).rider.account.image.url}
-                            style={{ width: "100%", height: "100%" }}
-                          />
-                        ) : (
-                          <Ionicons name="person" size={30} color="#9CA3AF" />
-                        )}
-                      </View>
-                      <View className="flex-1">
-                        <Text className="text-base font-heading-bold text-black">
-                          {(bid as any).rider?.first_name || "First name"}{" "}
-                          {(bid as any).rider?.last_name || "Last name"}
-                        </Text>
-                        <Text className="text-xs font-body text-gray-500">
-                          ★ 4.8 • 0.5km away
-                        </Text>
-                      </View>
-                    </View>
-                    <TouchableOpacity
-                      onPress={() => onAcceptBid(bid.id)}
-                      disabled={isLoading}
-                      className="bg-primary px-4 py-2 rounded-xl"
+                {orderBids.map((bid) => {
+                  const rider = getRiderAccount(bid.rider);
+                  return (
+                    <View
+                      key={bid.id}
+                      className="bg-gray-50 p-4 rounded-2xl flex-row items-center justify-between mb-3 border border-gray-100"
                     >
-                      <Text className="text-white font-heading-bold text-sm">
-                        Accept
-                      </Text>
-                    </TouchableOpacity>
-                  </View>
-                ))}
+                      <View className="flex-row items-center flex-1">
+                        <View className="h-12 w-12 rounded-full overflow-hidden mr-3 bg-gray-200 items-center justify-center">
+                          {rider?.image?.url ? (
+                            <Image
+                              source={rider.image.url}
+                              style={{ width: "100%", height: "100%" }}
+                            />
+                          ) : (
+                            <Ionicons name="person" size={30} color="#9CA3AF" />
+                          )}
+                        </View>
+                        <View className="flex-1">
+                          <Text className="text-base font-heading-bold text-black">
+                            {rider?.first_name || "First name"}{" "}
+                            {rider?.last_name || "Last name"}
+                          </Text>
+                          <Text className="text-xs font-body text-gray-500">
+                            ★ 4.8 • 0.5km away
+                          </Text>
+                        </View>
+                      </View>
+                      <TouchableOpacity
+                        onPress={() => onAcceptBid(bid.id)}
+                        disabled={isLoading}
+                        className="bg-primary px-4 py-2 rounded-xl"
+                      >
+                        <Text className="text-white font-heading-bold text-sm">
+                          Accept
+                        </Text>
+                      </TouchableOpacity>
+                    </View>
+                  );
+                })}
               </ScrollView>
             )}
           </View>
@@ -144,9 +152,9 @@ const CustomerView = ({
             </Text>
             <View className="flex-row items-center bg-white p-2 rounded-2xl">
               <View className="h-16 w-16 rounded-full overflow-hidden mr-4 bg-gray-100 items-center justify-center">
-                {currentOrder?.rider?.account?.image?.url ? (
+                {getRiderAccount(currentOrder?.rider)?.image?.url ? (
                   <Image
-                    source={currentOrder.rider.account.image.url}
+                    source={getRiderAccount(currentOrder?.rider).image.url}
                     style={{ width: "100%", height: "100%" }}
                   />
                 ) : (
@@ -156,8 +164,8 @@ const CustomerView = ({
               <View>
                 <Text className="text-sm font-body text-gray-500">Rider</Text>
                 <Text className="text-xl font-heading-bold text-black">
-                  {currentOrder?.rider?.account?.first_name}{" "}
-                  {currentOrder?.rider?.account?.last_name}
+                  {getRiderAccount(currentOrder?.rider)?.first_name}{" "}
+                  {getRiderAccount(currentOrder?.rider)?.last_name}
                 </Text>
               </View>
             </View>
@@ -308,7 +316,15 @@ const CustomerView = ({
               </TouchableOpacity>
 
               <TouchableOpacity
-                onPress={() => onActivateOrder("paystack")}
+                onPress={() => {
+                  if (currentOrder?.paystack_authorization_url) {
+                    WebBrowser.openBrowserAsync(
+                      currentOrder.paystack_authorization_url,
+                    );
+                  } else {
+                    onActivateOrder("paystack");
+                  }
+                }}
                 disabled={isLoading}
                 className="bg-gray-50 p-5 rounded-2xl flex-row items-center mb-8 border border-gray-100"
               >

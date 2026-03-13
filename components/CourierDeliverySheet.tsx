@@ -14,6 +14,7 @@ import { useRealtime } from "@/providers/RealtimeProvider";
 import { useDeliveryStore } from "@/store/use-delivery-store";
 import { useUserType } from "@/store/use-user-type";
 import { useQuery } from "@tanstack/react-query";
+import * as WebBrowser from "expo-web-browser";
 import React, { useCallback, useEffect, useState } from "react";
 import {
   Alert,
@@ -31,6 +32,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import CustomerView from "./delivery/CustomerView";
 import LocationSelectionView from "./delivery/LocationSelectionView";
 import RiderView from "./delivery/RiderView";
+import * as Location from "expo-location";
 
 const CourierDeliverySheet = ({
   isMapInteracting,
@@ -53,6 +55,20 @@ const CourierDeliverySheet = ({
   const [isExpanded, setIsExpanded] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isKeyboardVisible, setKeyboardVisible] = useState(false);
+
+  const requestPermission = async () => {
+    const { status } = await Location.requestForegroundPermissionsAsync();
+
+    if (status !== "granted") {
+      console.log("Permission denied");
+    } else {
+      console.log("Permission granted");
+    }
+  };
+
+  useEffect(() => {
+    requestPermission();
+  }, []);
 
   // Customer Form State
   const {
@@ -315,7 +331,13 @@ const CourierDeliverySheet = ({
       });
       if (response) {
         setActiveOrder(response);
-        Alert.alert("Success", "Order activated successfully!");
+        if (method === "paystack" && response.paystack_authorization_url) {
+          await WebBrowser.openBrowserAsync(
+            response.paystack_authorization_url,
+          );
+        } else {
+          Alert.alert("Success", "Order activated successfully!");
+        }
       }
     } catch (error) {
       Alert.alert("Payment Error", getErrorMessage(error));

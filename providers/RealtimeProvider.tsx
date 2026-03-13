@@ -1,7 +1,11 @@
 import { JobBidResponse } from "@/lib/actions/job-bids.actions";
-import { NotificationFull } from "@/lib/actions/notifications.actions";
+import {
+  NotificationFull,
+  registerPushToken,
+} from "@/lib/actions/notifications.actions";
 import { OrderRead } from "@/lib/actions/orders.actions";
 import { RiderRead } from "@/lib/actions/riders.actions";
+import { registerForPushNotificationsAsync } from "@/lib/notifications";
 import {
   connectJobBidsSSE,
   disconnectJobBidsSSE,
@@ -13,6 +17,7 @@ import {
 import { connectOrdersSSE, disconnectOrdersSSE } from "@/lib/sse/orders.sse";
 import { connectRidersSSE, disconnectRidersSSE } from "@/lib/sse/riders.sse";
 import { useAuthStore } from "@/store/auth-store";
+import * as Notifications from "expo-notifications";
 import React, {
   createContext,
   useCallback,
@@ -74,6 +79,16 @@ export const RealtimeProvider: React.FC<{ children: React.ReactNode }> = ({
 
     connectNotificationsSSE(accessToken, (notification) => {
       setNotifications((prev) => [notification, ...prev]);
+
+      // Present local notification in foreground
+      Notifications.scheduleNotificationAsync({
+        content: {
+          title: notification.title,
+          body: notification.message,
+          data: { action_url: notification.action_url },
+        },
+        trigger: null, // show immediately
+      });
     });
 
     connectJobBidsSSE(
@@ -114,6 +129,39 @@ export const RealtimeProvider: React.FC<{ children: React.ReactNode }> = ({
       disconnectNotificationsSSE();
       disconnectJobBidsSSE();
     };
+  }, [isAuthenticated, accessToken]);
+
+  // Handle Push Notification Registration & Responses
+  useEffect(() => {
+    if (isAuthenticated && accessToken) {
+      const registerPush = async () => {
+        try {
+          const token = await registerForPushNotificationsAsync();
+          if (token) {
+            console.log("Expo Push Token:", token);
+            await registerPushToken(token);
+          }
+        } catch (err) {
+          console.error("Failed to register for push notifications:", err);
+        }
+      };
+      registerPush();
+
+      // Handle notification interaction (clicking the notification)
+      const subscription =
+        Notifications.addNotificationResponseReceivedListener((response) => {
+          const data = response.notification.request.content.data;
+          console.log("Notification clicked with data:", data);
+          // If there's an action_url, we could navigate there
+          if (data.action_url) {
+            // navigation logic here
+          }
+        });
+
+      return () => {
+        subscription.remove();
+      };
+    }
   }, [isAuthenticated, accessToken]);
 
   // Handle Rider Location Stream (Conditional on trackedOrderId)
