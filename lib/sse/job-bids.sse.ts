@@ -1,5 +1,6 @@
 import EventSource from "react-native-sse";
 import { JobBidResponse } from "../actions/job-bids.actions";
+import { OrderRead } from "../actions/orders.actions";
 
 let jobBidEventSource: EventSource | null = null;
 
@@ -9,6 +10,7 @@ let jobBidEventSource: EventSource | null = null;
 export const connectJobBidsSSE = (
   token: string,
   onJobBidUpdate: (bid: JobBidResponse) => void,
+  onBidAccepted?: (order: OrderRead) => void,
 ) => {
   const url = `https://api.prumpt.ng/sse/job_bids?token=${token}`;
 
@@ -25,8 +27,13 @@ export const connectJobBidsSSE = (
   const handleJobBid = (event: any) => {
     try {
       if (!event.data) return;
-      const data: JobBidResponse = JSON.parse(event.data);
-      onJobBidUpdate(data);
+      const data = JSON.parse(event.data);
+
+      if (event.type === "bid_accepted" && data.order) {
+        onBidAccepted?.(data.order as OrderRead);
+      } else {
+        onJobBidUpdate(data as JobBidResponse);
+      }
     } catch (err) {
       console.error(
         `Job bids SSE: Failed to parse job bid data from '${event.type}'`,

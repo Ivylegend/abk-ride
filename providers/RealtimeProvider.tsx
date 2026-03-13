@@ -20,6 +20,7 @@ import React, {
   useEffect,
   useState,
 } from "react";
+import { Alert } from "react-native";
 
 interface RealtimeContextType {
   orders: OrderRead[];
@@ -75,17 +76,38 @@ export const RealtimeProvider: React.FC<{ children: React.ReactNode }> = ({
       setNotifications((prev) => [notification, ...prev]);
     });
 
-    connectJobBidsSSE(accessToken, (bid) => {
-      setJobBids((prev) => {
-        const index = prev.findIndex((b) => b.id === bid.id);
-        if (index > -1) {
-          const newBids = [...prev];
-          newBids[index] = bid;
-          return newBids;
-        }
-        return [bid, ...prev];
-      });
-    });
+    connectJobBidsSSE(
+      accessToken,
+      (bid) => {
+        setJobBids((prev) => {
+          const index = prev.findIndex((b) => b.id === bid.id);
+          if (index > -1) {
+            const newBids = [...prev];
+            newBids[index] = bid;
+            return newBids;
+          }
+          return [bid, ...prev];
+        });
+      },
+      (acceptedOrder) => {
+        // Handle bid accepted: update orders state and notify rider
+        setOrders((prev) => {
+          const index = prev.findIndex((o) => o.id === acceptedOrder.id);
+          if (index > -1) {
+            const newOrders = [...prev];
+            newOrders[index] = acceptedOrder;
+            return newOrders;
+          }
+          return [acceptedOrder, ...prev];
+        });
+        // You might want to show a more sophisticated notification here
+        console.log("Bid Accepted! New Order Assigned:", acceptedOrder.id);
+        Alert.alert(
+          "Bid Accepted! 🎉",
+          "Your bid was successful. The user is about to make payment, please hold on while they do that.",
+        );
+      },
+    );
 
     return () => {
       disconnectOrdersSSE();

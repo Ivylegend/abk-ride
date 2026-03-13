@@ -103,15 +103,20 @@ const CustomerView = ({
                     className="bg-gray-50 p-4 rounded-2xl flex-row items-center justify-between mb-3 border border-gray-100"
                   >
                     <View className="flex-row items-center flex-1">
-                      <View className="h-12 w-12 rounded-full overflow-hidden mr-3 bg-gray-200">
-                        <Image
-                          source="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?q=80&w=200&auto=format&fit=crop"
-                          style={{ width: "100%", height: "100%" }}
-                        />
+                      <View className="h-12 w-12 rounded-full overflow-hidden mr-3 bg-gray-200 items-center justify-center">
+                        {(bid as any).rider?.image?.url ? (
+                          <Image
+                            source={(bid as any).rider.account.image.url}
+                            style={{ width: "100%", height: "100%" }}
+                          />
+                        ) : (
+                          <Ionicons name="person" size={30} color="#9CA3AF" />
+                        )}
                       </View>
                       <View className="flex-1">
                         <Text className="text-base font-heading-bold text-black">
-                          Courier {bid.rider_id.split("-")[0]}
+                          {(bid as any).rider?.first_name || "First name"}{" "}
+                          {(bid as any).rider?.last_name || "Last name"}
                         </Text>
                         <Text className="text-xs font-body text-gray-500">
                           ★ 4.8 • 0.5km away
@@ -138,18 +143,21 @@ const CustomerView = ({
               Courier Found
             </Text>
             <View className="flex-row items-center bg-white p-2 rounded-2xl">
-              <View className="h-16 w-16 rounded-full overflow-hidden mr-4 bg-gray-100">
-                <Image
-                  source="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?q=80&w=200&auto=format&fit=crop"
-                  style={{ width: "100%", height: "100%" }}
-                />
+              <View className="h-16 w-16 rounded-full overflow-hidden mr-4 bg-gray-100 items-center justify-center">
+                {currentOrder?.rider?.account?.image?.url ? (
+                  <Image
+                    source={currentOrder.rider.account.image.url}
+                    style={{ width: "100%", height: "100%" }}
+                  />
+                ) : (
+                  <Ionicons name="person" size={40} color="#9CA3AF" />
+                )}
               </View>
               <View>
-                <Text className="text-sm font-body text-gray-500">Driver</Text>
+                <Text className="text-sm font-body text-gray-500">Rider</Text>
                 <Text className="text-xl font-heading-bold text-black">
-                  {currentOrder?.rider_id
-                    ? `Rider ${currentOrder.rider_id.split("-")[0]}`
-                    : "Simon Olanrewaju"}
+                  {currentOrder?.rider?.account?.first_name}{" "}
+                  {currentOrder?.rider?.account?.last_name}
                 </Text>
               </View>
             </View>
@@ -263,12 +271,12 @@ const CustomerView = ({
                 className="flex-1 h-16 border-2 border-gray-200 rounded-2xl items-center justify-center mr-2"
               >
                 <Text className="text-black font-heading-bold text-lg">
-                  Cancel Order
+                  Cancel
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity
                 onPress={onContinueToPayment}
-                className="flex-1 h-16 bg-primary rounded-2xl items-center justify-center ml-2"
+                className="flex-[2.5] h-16 bg-primary rounded-2xl items-center justify-center ml-2"
               >
                 <Text className="text-white font-heading-bold text-lg">
                   Continue to Payment

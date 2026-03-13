@@ -149,18 +149,32 @@ const CourierDeliverySheet = ({
     if (activeOrder) {
       const updatedOrder = orders.find((o) => o.id === activeOrder.id);
       if (updatedOrder) {
-        setActiveOrder(updatedOrder);
+        // Avoid overwriting activeOrder with a stale version from the global list
+        const isNewerStatus =
+          (updatedOrder.status === "rider_assigned" &&
+            activeOrder.status === "searching") ||
+          (updatedOrder.status === "accepted" &&
+            activeOrder.status === "rider_assigned");
+
+        if (isNewerStatus || (!activeOrder.rider && updatedOrder.rider)) {
+          setActiveOrder(updatedOrder);
+        }
 
         if (!isRider) {
           if (updatedOrder.status === "rider_assigned") {
             console.log("Rider assigned (bid accepted):", updatedOrder);
-            if (currentStep === "SEARCHING" || currentStep === "FOUND") {
-              setCurrentStep("PAYMENT");
+            if (currentStep === "SEARCHING") {
+              setCurrentStep("FOUND");
             }
             trackRiderLocation(updatedOrder.id);
           } else if (updatedOrder.status === "cancelled") {
             resetCustomerForm();
-          } else if (updatedOrder.status === "searching") {
+          } else if (
+            updatedOrder.status === "searching" &&
+            currentStep === "INPUT"
+          ) {
+            // Only auto-transition to SEARCHING if we are still at the input stage
+            // and an external update suggests the order is already searching.
             setCurrentStep("SEARCHING");
           }
         }
@@ -266,7 +280,7 @@ const CourierDeliverySheet = ({
       const updatedOrder = await acceptOrderBid(activeOrder.id, bidId);
       console.log("Customer accepted bid response:", updatedOrder);
       setActiveOrder(updatedOrder);
-      setCurrentStep("PAYMENT");
+      setCurrentStep("FOUND");
     } catch (error) {
       Alert.alert("Error", getErrorMessage(error));
     } finally {
@@ -360,7 +374,7 @@ const CourierDeliverySheet = ({
   const riderActiveOrder = isRider
     ? orders.find(
         (o) =>
-          o.rider_id === riderProfile?.id &&
+          o.rider?.id === riderProfile?.id &&
           o.status !== "delivered" &&
           o.status !== "cancelled",
       )
