@@ -3,8 +3,13 @@ import Container from "@/components/ui/container";
 import Input from "@/components/ui/input";
 import banksData from "@/constants/banks.json";
 import { resolveBankAccount } from "@/lib/actions/payment.actions";
-import { createRiderProfile, VehicleType } from "@/lib/actions/riders.actions";
+import {
+  createRiderProfile,
+  updateRiderProfile,
+  VehicleType,
+} from "@/lib/actions/riders.actions";
 import { getErrorMessage } from "@/lib/client";
+import { useAuthStore } from "@/store/auth-store";
 import { useRiderOnboarding } from "@/store/use-rider-onboarding";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
@@ -29,6 +34,7 @@ const vehicleTypes: { label: string; value: VehicleType }[] = [
 
 export default function PersonalInfoScreen() {
   const router = useRouter();
+  const { user } = useAuthStore();
   const { data, updateData } = useRiderOnboarding();
   const [isLoading, setIsLoading] = useState(false);
   const [isResolving, setIsResolving] = useState(false);
@@ -108,13 +114,20 @@ export default function PersonalInfoScreen() {
 
     try {
       setIsLoading(true);
-      const res = await createRiderProfile({
+
+      const profileData = {
         vehicle_type: data.vehicleType,
         nin: data.nin,
         settlement_bank: data.bankCode,
         account_number: data.accountNumber,
-      });
-      console.log(res);
+      };
+
+      if (user?.role === "rider") {
+        await updateRiderProfile(profileData);
+      } else {
+        await createRiderProfile(profileData);
+      }
+
       router.push("/rider/onboarding/vehicle-info");
     } catch (error) {
       const message = getErrorMessage(error);
