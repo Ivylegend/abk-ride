@@ -32,7 +32,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import CustomerView from "./delivery/CustomerView";
 import LocationSelectionView from "./delivery/LocationSelectionView";
 import RiderView from "./delivery/RiderView";
-import * as Location from "expo-location";
 
 const CourierDeliverySheet = ({
   isMapInteracting,
@@ -55,20 +54,6 @@ const CourierDeliverySheet = ({
   const [isExpanded, setIsExpanded] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isKeyboardVisible, setKeyboardVisible] = useState(false);
-
-  const requestPermission = async () => {
-    const { status } = await Location.requestForegroundPermissionsAsync();
-
-    if (status !== "granted") {
-      console.log("Permission denied");
-    } else {
-      console.log("Permission granted");
-    }
-  };
-
-  useEffect(() => {
-    requestPermission();
-  }, []);
 
   // Customer Form State
   const {
