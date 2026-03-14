@@ -3,6 +3,7 @@ import {
   getMyRiderProfile,
   updateMyLocation,
 } from "@/lib/actions/riders.actions";
+import { getErrorMessage } from "@/lib/client";
 import { Ionicons } from "@expo/vector-icons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Image } from "expo-image";
@@ -11,7 +12,9 @@ import React, { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  Modal,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
@@ -22,8 +25,8 @@ interface RiderViewProps {
   currentOrder: OrderRead | null;
   onAcceptOrder: (orderId: string) => void;
   onArrivePickup: (orderId: string) => void;
-  onPickupComplete: (orderId: string) => void;
-  onDropoffComplete: (orderId: string) => void;
+  onVerifyPickupOTP: (orderId: string, otp: string) => Promise<void>;
+  onVerifyDropoffOTP: (orderId: string, otp: string) => Promise<void>;
 }
 
 type RiderStep =
@@ -38,11 +41,15 @@ const RiderView = ({
   currentOrder,
   onAcceptOrder,
   onArrivePickup,
-  onPickupComplete,
-  onDropoffComplete,
+  onVerifyPickupOTP,
+  onVerifyDropoffOTP,
 }: RiderViewProps) => {
   const queryClient = useQueryClient();
   const [activeStep, setActiveStep] = useState<RiderStep>("OFFLINE");
+  const [otpModalVisible, setOtpModalVisible] = useState(false);
+  const [otpValue, setOtpValue] = useState("");
+  const [otpType, setOtpType] = useState<"pickup" | "dropoff">("pickup");
+  const [isVerifying, setIsVerifying] = useState(false);
 
   const { data: riderProfile, isLoading: isProfileLoading } = useQuery({
     queryKey: ["riderProfile"],
@@ -114,6 +121,27 @@ const RiderView = ({
       current_lat: lat,
       current_lng: lng,
     });
+  };
+
+  const handleVerifyOTP = async () => {
+    if (!currentOrder || !otpValue) return;
+
+    try {
+      setIsVerifying(true);
+      if (otpType === "pickup") {
+        await onVerifyPickupOTP(currentOrder.id, otpValue);
+        setActiveStep("PICKED_UP");
+      } else {
+        await onVerifyDropoffOTP(currentOrder.id, otpValue);
+        setActiveStep("ONLINE");
+      }
+      setOtpModalVisible(false);
+      setOtpValue("");
+    } catch (error) {
+      Alert.alert("Verification Error", getErrorMessage(error));
+    } finally {
+      setIsVerifying(false);
+    }
   };
 
   if (isProfileLoading && !riderProfile) {
@@ -285,8 +313,8 @@ const RiderView = ({
           <SlideButton
             title="Slide to Pick up"
             onComplete={() => {
-              onPickupComplete(currentOrder?.id || "mock-id");
-              setActiveStep("PICKED_UP");
+              setOtpType("pickup");
+              setOtpModalVisible(true);
             }}
           />
         </View>
@@ -297,12 +325,82 @@ const RiderView = ({
           <SlideButton
             title="Slide to Drop Off"
             onComplete={() => {
-              onDropoffComplete(currentOrder?.id || "mock-id");
-              setActiveStep("ONLINE");
+              setOtpType("dropoff");
+              setOtpModalVisible(true);
             }}
           />
         </View>
       )}
+
+      {/* OTP Modal */}
+      <Modal
+        visible={otpModalVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setOtpModalVisible(false)}
+      >
+        <View
+          style={{
+            flex: 1,
+            backgroundColor: "rgba(0,0,0,0.5)",
+            justifyContent: "center",
+            alignItems: "center",
+            padding: 20,
+          }}
+        >
+          <View className="bg-white w-full rounded-3xl p-8 items-center">
+            <Text className="text-xl font-heading-bold text-black mb-2 text-center">
+              Enter {otpType === "pickup" ? "Pickup" : "Delivery"} Code
+            </Text>
+            <Text className="text-gray-500 font-body text-center mb-6">
+              Ask the {otpType === "pickup" ? "customer" : "receiver"} for the
+              4-digit code.
+            </Text>
+
+            <View className="flex-row items-center border border-gray-200 rounded-2xl px-4 py-3 mb-6 w-full">
+              <Ionicons name="keypad-outline" size={24} color="#9CA3AF" />
+              <TextInput
+                value={otpValue}
+                onChangeText={setOtpValue}
+                placeholder="0000"
+                keyboardType="number-pad"
+                maxLength={4}
+                className="flex-1 ml-3 text-2xl font-heading-bold tracking-[10px]"
+                autoFocus
+              />
+            </View>
+
+            <View className="flex-row w-full">
+              <TouchableOpacity
+                onPress={() => {
+                  setOtpModalVisible(false);
+                  setOtpValue("");
+                }}
+                className="flex-1 py-4"
+              >
+                <Text className="text-gray-400 font-heading-bold text-lg text-center">
+                  Cancel
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={handleVerifyOTP}
+                disabled={otpValue.length < 4 || isVerifying}
+                className={`flex-1 py-4 rounded-2xl ${
+                  otpValue.length === 4 ? "bg-primary" : "bg-gray-200"
+                }`}
+              >
+                {isVerifying ? (
+                  <ActivityIndicator color="white" />
+                ) : (
+                  <Text className="text-white font-heading-bold text-lg text-center">
+                    Verify
+                  </Text>
+                )}
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 };

@@ -180,3 +180,43 @@ export const previewDeliveryPrice = async (
 
   return response.data;
 };
+
+// accept and activate order bid
+export const acceptAndActivateOrderBid = async (
+  order_id: UUID,
+  bid_id: UUID,
+  data: OrderActivate,
+): Promise<OrderRead> => {
+  const response = await apiClient.post<OrderRead>(
+    `/api/v1/orders/${order_id}/bids/${bid_id}/accept-and-activate`,
+    data,
+  );
+
+  return response.data;
+};
+
+// verify pickup otp and move to in transit
+export const verifyPickupOtpAndInTransit = async (
+  order_id: UUID,
+  otp_code: string,
+): Promise<OrderRead> => {
+  const response = await apiClient.post<OrderRead>(
+    `/api/v1/orders/${order_id}/verify-dropoff-otp-and-order-intransit`,
+    { otp_code },
+  );
+
+  return response.data;
+};
+
+// verify dropoff otp and move to completed
+export const verifyDropoffOtpAndCompleted = async (
+  order_id: UUID,
+  otp_code: string,
+): Promise<OrderRead> => {
+  const response = await apiClient.post<OrderRead>(
+    `/api/v1/orders/${order_id}/verify-dropoff-otp-and-order-completed`,
+    { otp_code },
+  );
+
+  return response.data;
+};

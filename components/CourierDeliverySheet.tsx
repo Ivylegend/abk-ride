@@ -1,5 +1,5 @@
 import {
-  acceptOrderBid,
+  acceptAndActivateOrderBid,
   activateOrder,
   cancelOrder,
   createOrder,
@@ -7,6 +7,8 @@ import {
   OrderBid,
   previewDeliveryPrice,
   PreviewDeliveryPriceResponse,
+  verifyDropoffOtpAndCompleted,
+  verifyPickupOtpAndInTransit,
 } from "@/lib/actions/orders.actions";
 import { getMyRiderProfile } from "@/lib/actions/riders.actions";
 import { getErrorMessage } from "@/lib/client";
@@ -79,6 +81,7 @@ const CourierDeliverySheet = ({
   );
 
   const [orderBids, setOrderBids] = useState<OrderBid[]>([]);
+  const [selectedBidId, setSelectedBidId] = useState<string | null>(null);
   const [deliveryPreview, setDeliveryPreview] =
     useState<PreviewDeliveryPriceResponse | null>(null);
 
@@ -149,6 +152,7 @@ const CourierDeliverySheet = ({
     setActiveOrder(null);
     clearDelivery();
     setPhone("");
+    setSelectedBidId(null);
     trackRiderLocation(null);
     setDeliveryPreview(null);
   }, [trackRiderLocation, clearDelivery, setCurrentStep, setActiveOrder]);
@@ -282,19 +286,9 @@ const CourierDeliverySheet = ({
     }
   };
 
-  const handleAcceptBid = async (bidId: string) => {
-    if (!activeOrder) return;
-    try {
-      setIsLoading(true);
-      const updatedOrder = await acceptOrderBid(activeOrder.id, bidId);
-      console.log("Customer accepted bid response:", updatedOrder);
-      setActiveOrder(updatedOrder);
-      setCurrentStep("FOUND");
-    } catch (error) {
-      Alert.alert("Error", getErrorMessage(error));
-    } finally {
-      setIsLoading(false);
-    }
+  const handleAcceptBid = (bidId: string) => {
+    setSelectedBidId(bidId);
+    setCurrentStep("PAYMENT");
   };
 
   const handleCancelOrder = async () => {
@@ -319,11 +313,28 @@ const CourierDeliverySheet = ({
     if (!activeOrder) return;
     try {
       setIsLoading(true);
-      const response = await activateOrder(activeOrder.id, {
-        payment_method: method,
-      });
+
+      let response;
+      if (selectedBidId) {
+        // Use the new combined endpoint
+        console.log("Using combined Accept and Activate endpoint");
+        response = await acceptAndActivateOrderBid(
+          activeOrder.id,
+          selectedBidId,
+          {
+            payment_method: method,
+          },
+        );
+      } else {
+        response = await activateOrder(activeOrder.id, {
+          payment_method: method,
+        });
+      }
+
       if (response) {
         setActiveOrder(response);
+        setSelectedBidId(null); // Clear after successful combined action
+
         if (method === "paystack" && response.paystack_authorization_url) {
           await WebBrowser.openBrowserAsync(
             response.paystack_authorization_url,
@@ -343,12 +354,18 @@ const CourierDeliverySheet = ({
   const handleRiderAccept = async (orderId: string) => {};
 
   const handleRiderArrivePickup = async (orderId: string) => {
-    // This state is handled locally by RiderView mostly, but we could sync here
+    // This status transition might be handled by the backend automatically or we could add an action
   };
 
-  const handleRiderPickupComplete = async (orderId: string) => {};
+  const handleVerifyPickupOTP = async (orderId: string, otp: string) => {
+    await verifyPickupOtpAndInTransit(orderId, otp);
+    // Real-time listener will update states
+  };
 
-  const handleRiderDropoffComplete = async (orderId: string) => {};
+  const handleVerifyDropoffOTP = async (orderId: string, otp: string) => {
+    await verifyDropoffOtpAndCompleted(orderId, otp);
+    // Real-time listener will update states
+  };
 
   const animatedContainerStyle = useAnimatedStyle(() => ({
     transform: [
@@ -411,8 +428,8 @@ const CourierDeliverySheet = ({
               currentOrder={riderActiveOrder || null}
               onAcceptOrder={handleRiderAccept}
               onArrivePickup={handleRiderArrivePickup}
-              onPickupComplete={handleRiderPickupComplete}
-              onDropoffComplete={handleRiderDropoffComplete}
+              onVerifyPickupOTP={handleVerifyPickupOTP}
+              onVerifyDropoffOTP={handleVerifyDropoffOTP}
             />
           ) : (
             <CustomerView
@@ -437,7 +454,14 @@ const CourierDeliverySheet = ({
               onAcceptBid={handleAcceptBid}
               onActivateOrder={handleActivateOrder}
               onContinueToPayment={() => setCurrentStep("PAYMENT")}
-              onGoBackFromPayment={() => setCurrentStep("FOUND")}
+              onGoBackFromPayment={() => {
+                if (selectedBidId) {
+                  setSelectedBidId(null);
+                  setCurrentStep("SEARCHING");
+                } else {
+                  setCurrentStep("FOUND");
+                }
+              }}
             />
           )}
         </Animated.View>

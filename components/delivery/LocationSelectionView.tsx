@@ -6,12 +6,14 @@ import {
   Alert,
   ScrollView,
   Text,
-  TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
+import { GooglePlacesAutocomplete } from "react-native-google-places-autocomplete";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { EdgeInsets } from "react-native-safe-area-context";
+
+const GOOGLE_MAPS_API_KEY = process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY;
 
 interface LocationSelectionViewProps {
   insets: EdgeInsets;
@@ -130,15 +132,46 @@ const LocationSelectionView = ({
           </View>
 
           <View className="flex-1">
-            <View className="mb-4">
-              <View className="border border-[#D9D9D999] rounded-xl bg-white px-4 h-14 justify-center">
-                <TextInput
+            <View className="mb-4 z-50">
+              <View className="border border-[#D9D9D999] rounded-xl bg-white h-14 justify-center overflow-hidden">
+                <GooglePlacesAutocomplete
                   placeholder="Pick Up location"
-                  placeholderTextColor="#9CA3AF"
-                  value={pickup}
-                  onChangeText={setPickup}
-                  autoFocus={activeInput === "pickup"}
-                  className="font-body text-black text-base"
+                  onPress={(data, details = null) => {
+                    const lat = details?.geometry.location.lat;
+                    const lng = details?.geometry.location.lng;
+                    setPickup(data.description);
+                    if (lat && lng)
+                      onSelectLocation(data.description, lat, lng);
+                  }}
+                  query={{
+                    key: GOOGLE_MAPS_API_KEY,
+                    language: "en",
+                    components: "country:ng",
+                  }}
+                  fetchDetails={true}
+                  textInputProps={{
+                    value: pickup,
+                    onChangeText: setPickup,
+                    placeholderTextColor: "#9CA3AF",
+                    autoFocus: activeInput === "pickup",
+                    className: "font-body text-black text-base h-14 px-4",
+                  }}
+                  styles={{
+                    container: { flex: 0 },
+                    listView: {
+                      position: "absolute",
+                      top: 60,
+                      left: -40,
+                      right: 0,
+                      backgroundColor: "white",
+                      zIndex: 1000,
+                      elevation: 5,
+                      borderRadius: 12,
+                      borderWidth: 1,
+                      borderColor: "#EEE",
+                    },
+                  }}
+                  enablePoweredByContainer={false}
                 />
               </View>
               <TouchableOpacity
@@ -158,15 +191,46 @@ const LocationSelectionView = ({
                 )}
               </TouchableOpacity>
             </View>
-            <View>
-              <View className="border border-[#D9D9D999] rounded-xl bg-white px-4 h-14 justify-center">
-                <TextInput
+            <View className="z-40">
+              <View className="border border-[#D9D9D999] rounded-xl bg-white h-14 justify-center overflow-hidden">
+                <GooglePlacesAutocomplete
                   placeholder="Drop Off"
-                  placeholderTextColor="#9CA3AF"
-                  value={dropoff}
-                  onChangeText={setDropoff}
-                  autoFocus={activeInput === "dropoff"}
-                  className="font-body text-black text-base"
+                  onPress={(data, details = null) => {
+                    const lat = details?.geometry.location.lat;
+                    const lng = details?.geometry.location.lng;
+                    setDropoff(data.description);
+                    if (lat && lng)
+                      onSelectLocation(data.description, lat, lng);
+                  }}
+                  query={{
+                    key: GOOGLE_MAPS_API_KEY,
+                    language: "en",
+                    components: "country:ng",
+                  }}
+                  fetchDetails={true}
+                  textInputProps={{
+                    value: dropoff,
+                    onChangeText: setDropoff,
+                    placeholderTextColor: "#9CA3AF",
+                    autoFocus: activeInput === "dropoff",
+                    className: "font-body text-black text-base h-14 px-4",
+                  }}
+                  styles={{
+                    container: { flex: 0 },
+                    listView: {
+                      position: "absolute",
+                      top: 60,
+                      left: -40,
+                      right: 0,
+                      backgroundColor: "white",
+                      zIndex: 1000,
+                      elevation: 5,
+                      borderRadius: 12,
+                      borderWidth: 1,
+                      borderColor: "#EEE",
+                    },
+                  }}
+                  enablePoweredByContainer={false}
                 />
               </View>
             </View>

@@ -5,6 +5,7 @@ import MapView, {
   MapViewProps,
   Marker,
   Polyline,
+  PROVIDER_GOOGLE,
   Region,
 } from "react-native-maps";
 
@@ -70,6 +71,7 @@ export default function AppMap({
     <MapView
       style={styles.map}
       initialRegion={currentInitialRegion}
+      provider={PROVIDER_GOOGLE}
       showsUserLocation={true}
       {...mapProps}
     >
