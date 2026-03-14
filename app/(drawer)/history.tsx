@@ -7,8 +7,10 @@ import React, { useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
+  Modal,
   Text,
   TouchableOpacity,
+  TouchableWithoutFeedback,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -19,6 +21,29 @@ export default function RideHistoryScreen() {
   const [activeTab, setActiveTab] = useState<"ongoing" | "completed">(
     "ongoing",
   );
+  const [selectedMonth, setSelectedMonth] = useState<number | "all">(
+    new Date().getMonth(),
+  );
+  const [showMonthDropdown, setShowMonthDropdown] = useState(false);
+
+  const months = [
+    { label: "All Time", value: "all" },
+    { label: "January", value: 0 },
+    { label: "February", value: 1 },
+    { label: "March", value: 2 },
+    { label: "April", value: 3 },
+    { label: "May", value: 4 },
+    { label: "June", value: 5 },
+    { label: "July", value: 6 },
+    { label: "August", value: 7 },
+    { label: "September", value: 8 },
+    { label: "October", value: 9 },
+    { label: "November", value: 10 },
+    { label: "December", value: 11 },
+  ];
+
+  const selectedMonthLabel =
+    months.find((m) => m.value === selectedMonth)?.label || "Month";
 
   const {
     data: orders = [],
@@ -45,9 +70,15 @@ export default function RideHistoryScreen() {
     }
   };
 
-  const filteredData = orders.filter(
-    (order) => getStatusLabel(order.status) === activeTab,
-  );
+  const filteredData = orders.filter((order) => {
+    const statusMatch = getStatusLabel(order.status) === activeTab;
+    if (!statusMatch) return false;
+
+    if (selectedMonth === "all") return true;
+
+    const orderDate = new Date(order.created_at);
+    return orderDate.getMonth() === selectedMonth;
+  });
 
   const renderItem = ({ item }: { item: OrderRead }) => (
     <TouchableOpacity
@@ -166,11 +197,70 @@ export default function RideHistoryScreen() {
           </TouchableOpacity>
         </View>
 
-        <TouchableOpacity className="ml-auto flex-row items-center bg-gray-50 px-4 py-2 rounded-xl">
-          <Text className="text-sm font-body text-gray-500 mr-1">February</Text>
+        <TouchableOpacity
+          onPress={() => setShowMonthDropdown(true)}
+          className="ml-auto flex-row items-center bg-gray-50 px-4 py-2 rounded-xl"
+        >
+          <Text className="text-sm font-body text-gray-500 mr-1">
+            {selectedMonthLabel}
+          </Text>
           <Ionicons name="chevron-down" size={16} color="#9CA3AF" />
         </TouchableOpacity>
       </View>
+
+      <Modal
+        visible={showMonthDropdown}
+        transparent={true}
+        animationType="fade"
+        onRequestClose={() => setShowMonthDropdown(false)}
+      >
+        <TouchableWithoutFeedback onPress={() => setShowMonthDropdown(false)}>
+          <View className="flex-1 bg-black/5 justify-end">
+            <TouchableWithoutFeedback>
+              <View className="bg-white rounded-t-[32px] p-6 pb-12 shadow-2xl">
+                <View className="flex-row items-center justify-between mb-6">
+                  <Text className="text-lg font-heading-bold text-black">
+                    Filter by Month
+                  </Text>
+                  <TouchableOpacity
+                    onPress={() => setShowMonthDropdown(false)}
+                    className="p-1"
+                  >
+                    <Ionicons name="close" size={24} color="black" />
+                  </TouchableOpacity>
+                </View>
+                <FlatList
+                  data={months}
+                  keyExtractor={(item) => item.label}
+                  renderItem={({ item }) => (
+                    <TouchableOpacity
+                      onPress={() => {
+                        setSelectedMonth(item.value as any);
+                        setShowMonthDropdown(false);
+                      }}
+                      className={`py-4 border-b border-gray-50 flex-row items-center justify-between`}
+                    >
+                      <Text
+                        className={`text-base ${
+                          selectedMonth === item.value
+                            ? "font-body-bold text-black"
+                            : "font-body text-gray-500"
+                        }`}
+                      >
+                        {item.label}
+                      </Text>
+                      {selectedMonth === item.value && (
+                        <Ionicons name="checkmark" size={20} color="#5D8200" />
+                      )}
+                    </TouchableOpacity>
+                  )}
+                  scrollEnabled={false}
+                />
+              </View>
+            </TouchableWithoutFeedback>
+          </View>
+        </TouchableWithoutFeedback>
+      </Modal>
 
       {isLoading ? (
         <View className="flex-1 items-center justify-center">
