@@ -2,6 +2,7 @@ import AppMap from "@/components/AppMap";
 import CourierDeliverySheet from "@/components/CourierDeliverySheet";
 import CustomerBidNotificationList from "@/components/delivery/CustomerBidNotificationList";
 import RiderNotificationList from "@/components/delivery/RiderNotificationList";
+import TrackOrderNotification from "@/components/delivery/TrackOrderNotification";
 import { useDeliveryStore } from "@/store/use-delivery-store";
 import { Ionicons } from "@expo/vector-icons";
 import { DrawerNavigationProp } from "@react-navigation/drawer";
@@ -33,6 +34,9 @@ export default function HomeScreen() {
       setLocation(currentLocation);
     })();
   }, []);
+
+  const { showTrackNotification, setShowTrackNotification } =
+    useDeliveryStore();
 
   return (
     <View className="flex-1 bg-gray-100">
@@ -119,6 +123,23 @@ export default function HomeScreen() {
       </SafeAreaView>
 
       {/* Global Rider Notifications (Top Toast Style) */}
+      <View
+        style={{
+          position: "absolute",
+          top: 100,
+          left: 0,
+          right: 0,
+          zIndex: 3000,
+        }}
+        pointerEvents="box-none"
+      >
+        {showTrackNotification && (
+          <TrackOrderNotification
+            onDismiss={() => setShowTrackNotification(false)}
+          />
+        )}
+      </View>
+
       <RiderNotificationList />
       <CustomerBidNotificationList />
 

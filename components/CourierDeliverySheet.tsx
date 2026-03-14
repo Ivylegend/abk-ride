@@ -73,6 +73,7 @@ const CourierDeliverySheet = ({
     setActiveOrder,
     clearDelivery,
     addRecentLocation,
+    setShowTrackNotification,
   } = useDeliveryStore();
 
   const [phone, setPhone] = useState("");
@@ -153,6 +154,7 @@ const CourierDeliverySheet = ({
     setActiveOrder(null);
     clearDelivery();
     setPhone("");
+    setEmail("");
     setSelectedBidId(null);
     trackRiderLocation(null);
     setDeliveryPreview(null);
@@ -333,16 +335,14 @@ const CourierDeliverySheet = ({
       }
 
       if (response) {
-        setActiveOrder(response);
-        setSelectedBidId(null); // Clear after successful combined action
-
         if (method === "paystack" && response.paystack_authorization_url) {
           await WebBrowser.openBrowserAsync(
             response.paystack_authorization_url,
           );
-        } else {
-          Alert.alert("Success", "Order activated successfully!");
         }
+
+        resetCustomerForm();
+        setShowTrackNotification(true);
       }
     } catch (error) {
       Alert.alert("Payment Error", getErrorMessage(error));

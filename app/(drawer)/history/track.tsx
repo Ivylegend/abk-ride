@@ -66,7 +66,11 @@ export default function TrackOrderScreen() {
   }
 
   // Determine who to show details for
-  const displayUser = isRiderRole ? order.customer : order.rider?.account;
+  const displayUser = isRiderRole
+    ? order.customer
+    : order.rider && "account" in order.rider
+      ? order.rider.account
+      : order.rider;
   const userRoleLabel = isRiderRole ? "Customer" : "Rider";
   const userName = displayUser
     ? `${displayUser.first_name} ${displayUser.last_name}`
@@ -76,7 +80,9 @@ export default function TrackOrderScreen() {
   const userImage = displayUser?.image?.url;
   const phoneNumber = isRiderRole
     ? order.recipient_phone
-    : order.rider?.account?.phone_number;
+    : order.rider && "account" in order.rider
+      ? order.rider.account.phone_number
+      : (order.rider as any)?.phone_number;
 
   const handleCall = () => {
     if (phoneNumber) {
@@ -108,8 +114,16 @@ export default function TrackOrderScreen() {
   ];
 
   // Add rider marker if we have live data or order has a rider with location
-  const riderLat = liveRiderData?.current_lat || order.rider?.current_lat;
-  const riderLng = liveRiderData?.current_lng || order.rider?.current_lng;
+  const riderLat =
+    liveRiderData?.current_lat ||
+    (order.rider && "current_lat" in order.rider
+      ? parseFloat(String(order.rider.current_lat))
+      : null);
+  const riderLng =
+    liveRiderData?.current_lng ||
+    (order.rider && "current_lng" in order.rider
+      ? parseFloat(String(order.rider.current_lng))
+      : null);
 
   if (riderLat && riderLng) {
     markers.push({
@@ -151,7 +165,7 @@ export default function TrackOrderScreen() {
       <View className="px-6 pt-14">
         <TouchableOpacity
           onPress={() =>
-            router.navigate({
+            router.push({
               pathname: "/history/[id]",
               params: { id: order.id },
             })

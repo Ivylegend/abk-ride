@@ -1,17 +1,23 @@
 import AppMap from "@/components/AppMap";
-import { getOrderById } from "@/lib/actions/orders.actions";
+import {
+  getOrderById,
+  verifyDropoffOtpAndCompleted,
+} from "@/lib/actions/orders.actions";
+import { getErrorMessage } from "@/lib/client";
 import { useUserType } from "@/store/use-user-type";
 import { Ionicons } from "@expo/vector-icons";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import React from "react";
+import React, { useState } from "react";
 import {
   ActivityIndicator,
   Alert,
   Linking,
+  Modal,
   ScrollView,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
@@ -28,6 +34,12 @@ export default function OrderDetailsScreen() {
     queryFn: () => getOrderById(id as string),
     enabled: !!id,
   });
+
+  const queryClient = useQueryClient();
+  const [otpModalVisible, setOtpModalVisible] = useState(false);
+  const [otpValue, setOtpValue] = useState<string[]>(["", "", "", "", "", ""]);
+  const [isVerifying, setIsVerifying] = useState(false);
+  const otpInputs = React.useRef<(TextInput | null)[]>([]);
 
   if (isLoading) {
     return (
@@ -59,16 +71,60 @@ export default function OrderDetailsScreen() {
   // Dynamic Profile Image (other person)
   const otherUserImage = isRider
     ? order.customer?.image?.url
-    : order.rider?.account?.image?.url;
+    : order.rider && "account" in order.rider
+      ? order.rider.account.image?.url
+      : (order.rider as any)?.image?.url;
 
   const handleCall = () => {
     const phoneNumber = isRider
       ? order.recipient_phone
-      : order.rider?.account?.phone_number;
+      : order.rider && "account" in order.rider
+        ? order.rider.account.phone_number
+        : (order.rider as any)?.phone_number;
     if (phoneNumber) {
       Linking.openURL(`tel:${phoneNumber}`);
     } else {
       Alert.alert("Error", "Phone number not available");
+    }
+  };
+
+  const handleVerifyOTP = async () => {
+    const fullOtp = otpValue.join("");
+    if (!order || fullOtp.length < 6) {
+      Alert.alert("Error", "Please enter the full 6-digit code.");
+      return;
+    }
+
+    try {
+      setIsVerifying(true);
+      await verifyDropoffOtpAndCompleted(order.id, fullOtp);
+      queryClient.invalidateQueries({ queryKey: ["order", id] });
+      setOtpModalVisible(false);
+      setOtpValue(["", "", "", "", "", ""]);
+      Alert.alert("Success", "Delivery completed successfully!");
+    } catch (error) {
+      Alert.alert(
+        "Verification Error",
+        getErrorMessage(error) || "Failed to verify code",
+      );
+    } finally {
+      setIsVerifying(false);
+    }
+  };
+
+  const handleOtpChange = (text: string, index: number) => {
+    const newOtp = [...otpValue];
+    newOtp[index] = text.slice(-1);
+    setOtpValue(newOtp);
+
+    if (text && index < 5) {
+      otpInputs.current[index + 1]?.focus();
+    }
+  };
+
+  const handleOtpKeyPress = (e: any, index: number) => {
+    if (e.nativeEvent.key === "Backspace" && !otpValue[index] && index > 0) {
+      otpInputs.current[index - 1]?.focus();
     }
   };
 
@@ -195,10 +251,10 @@ export default function OrderDetailsScreen() {
                       : "--:--"}
                   </Text>
                   {isOngoing && (
-                    <View className="bg-[#A7EB0733] px-2 py-0.5 rounded-full mt-1">
-                      <Text className="text-[10px] text-[#A7EB07] font-body-bold">
+                    <View className="bg-[#A7EB0733] px-3 py-1 rounded-full mt-2">
+                      <Text className="text-[10px] text-[#5D8200] font-body-bold">
                         {order.status.charAt(0).toUpperCase() +
-                          order.status.slice(1)}
+                          order.status.slice(1).replace(/_/g, " ")}
                       </Text>
                     </View>
                   )}
@@ -256,12 +312,24 @@ export default function OrderDetailsScreen() {
                     params: { orderId: order.id },
                   })
                 }
-                className="h-16 bg-gray-50 rounded-2xl items-center justify-center"
+                className="h-16 bg-gray-50 rounded-2xl items-center justify-center mb-4"
               >
                 <Text className="text-black font-heading-bold text-lg">
                   Track Order
                 </Text>
               </TouchableOpacity>
+              {isRider &&
+                (order.status === "in_transit" ||
+                  order.status === "picked_up") && (
+                  <TouchableOpacity
+                    onPress={() => setOtpModalVisible(true)}
+                    className="h-16 bg-primary rounded-2xl items-center justify-center"
+                  >
+                    <Text className="text-white font-heading-bold text-lg">
+                      Complete Delivery
+                    </Text>
+                  </TouchableOpacity>
+                )}
             </>
           ) : (
             <>
@@ -279,6 +347,91 @@ export default function OrderDetailsScreen() {
           )}
         </View>
       </ScrollView>
+
+      <Modal
+        visible={otpModalVisible}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setOtpModalVisible(false)}
+      >
+        <View
+          style={{
+            flex: 1,
+            backgroundColor: "rgba(0,0,0,0.5)",
+            justifyContent: "flex-end",
+          }}
+        >
+          <View className="bg-white rounded-t-[40px] px-8 pt-8 pb-12 shadow-2xl">
+            <View className="items-center mb-8">
+              <View className="w-12 h-1.5 bg-gray-200 rounded-full mb-6" />
+              <Text className="text-2xl font-heading-bold text-black mb-2 text-center">
+                Confirm Delivery
+              </Text>
+              <Text className="text-gray-500 font-body text-center mb-10 px-4">
+                Enter the 6-digit security code from the receiver to complete
+                this delivery.
+              </Text>
+
+              <View className="flex-row justify-between w-full mb-10">
+                {otpValue.map((digit: string, index: number) => (
+                  <View
+                    key={index}
+                    className={`w-11 h-16 border-2 rounded-2xl items-center justify-center bg-gray-50 ${
+                      digit ? "border-primary" : "border-gray-100"
+                    }`}
+                  >
+                    <TextInput
+                      ref={(el) => {
+                        otpInputs.current[index] = el;
+                      }}
+                      value={digit}
+                      onChangeText={(text: string) =>
+                        handleOtpChange(text, index)
+                      }
+                      onKeyPress={(e: any) => handleOtpKeyPress(e, index)}
+                      keyboardType="number-pad"
+                      maxLength={1}
+                      className="text-2xl font-heading-bold text-black text-center w-full"
+                      autoFocus={index === 0}
+                    />
+                  </View>
+                ))}
+              </View>
+
+              <View className="flex-row w-full gap-4">
+                <TouchableOpacity
+                  onPress={() => {
+                    setOtpModalVisible(false);
+                    setOtpValue(["", "", "", "", "", ""]);
+                  }}
+                  className="flex-1 h-16 border-2 border-gray-100 rounded-2xl items-center justify-center"
+                >
+                  <Text className="text-gray-400 font-heading-bold text-lg">
+                    Cancel
+                  </Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  onPress={handleVerifyOTP}
+                  disabled={otpValue.some((d: string) => !d) || isVerifying}
+                  className={`flex-[2] h-16 rounded-2xl items-center justify-center ${
+                    otpValue.every((d: string) => d)
+                      ? "bg-primary"
+                      : "bg-gray-200"
+                  }`}
+                >
+                  {isVerifying ? (
+                    <ActivityIndicator color="white" />
+                  ) : (
+                    <Text className="text-white font-heading-bold text-lg">
+                      Finish
+                    </Text>
+                  )}
+                </TouchableOpacity>
+              </View>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }

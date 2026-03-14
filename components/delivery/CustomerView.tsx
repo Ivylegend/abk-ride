@@ -171,6 +171,14 @@ const CustomerView = ({
                   {getRiderAccount(currentOrder?.rider)?.first_name}{" "}
                   {getRiderAccount(currentOrder?.rider)?.last_name}
                 </Text>
+                {currentOrder && (
+                  <View className="bg-[#A7EB0733] px-3 py-1 rounded-full mt-2 self-start">
+                    <Text className="text-[10px] text-[#5D8200] font-body-bold">
+                      {currentOrder.status.charAt(0).toUpperCase() +
+                        currentOrder.status.slice(1).replace(/_/g, " ")}
+                    </Text>
+                  </View>
+                )}
               </View>
             </View>
           </View>
@@ -388,15 +396,22 @@ const CustomerView = ({
               onPress={onStartSearching}
               isLoading={isLoading}
               className={`h-16 flex-1 rounded-2xl ${
-                pickup && dropoff && phone ? "bg-primary" : "bg-gray-200"
+                pickup && dropoff && phone && email
+                  ? "bg-primary"
+                  : "bg-gray-200"
               }`}
               textStyle={{
                 fontSize: 16,
                 fontFamily: "NunitoSans_700Bold",
-                color: pickup && dropoff && phone ? "white" : "#9CA3AF",
+                color:
+                  pickup && dropoff && phone && email ? "white" : "#9CA3AF",
               }}
               disabled={
-                !pickup || !dropoff || !phone || currentStep === "SEARCHING"
+                !pickup ||
+                !dropoff ||
+                !phone ||
+                !email ||
+                currentStep === "SEARCHING"
               }
             />
           )}

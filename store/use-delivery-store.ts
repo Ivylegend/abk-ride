@@ -29,6 +29,8 @@ interface DeliveryState {
   setDropoffCoords: (coords: Coords | null) => void;
   setCurrentStep: (step: DeliveryStep) => void;
   setActiveOrder: (order: OrderRead | null) => void;
+  showTrackNotification: boolean;
+  setShowTrackNotification: (val: boolean) => void;
   addRecentLocation: (name: string, lat: number, lng: number) => void;
   clearDelivery: () => void;
 }
@@ -51,12 +53,14 @@ export const useDeliveryStore = create<DeliveryState>()(
       currentStep: "INPUT",
       activeOrder: null,
       recentLocations: [],
+      showTrackNotification: false,
       setPickup: (val) => set({ pickup: val }),
       setDropoff: (val) => set({ dropoff: val }),
       setPickupCoords: (coords) => set({ pickupCoords: coords }),
       setDropoffCoords: (coords) => set({ dropoffCoords: coords }),
       setCurrentStep: (step) => set({ currentStep: step }),
-      setActiveOrder: (order) => set({ activeOrder: order }),
+      setActiveOrder: (order: OrderRead | null) => set({ activeOrder: order }),
+      setShowTrackNotification: (val) => set({ showTrackNotification: val }),
       addRecentLocation: (name, lat, lng) => {
         const currentRecents = get().recentLocations;
 
