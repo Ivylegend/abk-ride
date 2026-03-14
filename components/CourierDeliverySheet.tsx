@@ -72,6 +72,7 @@ const CourierDeliverySheet = ({
     setCurrentStep,
     setActiveOrder,
     clearDelivery,
+    addRecentLocation,
   } = useDeliveryStore();
 
   const [phone, setPhone] = useState("");
@@ -391,10 +392,16 @@ const CourierDeliverySheet = ({
         onSelectLocation={(name, lat, lng) => {
           if (activeInput === "pickup") {
             setPickup(name);
-            if (lat && lng) setPickupCoords({ lat, lng });
+            if (lat && lng) {
+              setPickupCoords({ lat, lng });
+              addRecentLocation(name, lat, lng);
+            }
           } else {
             setDropoff(name);
-            if (lat && lng) setDropoffCoords({ lat, lng });
+            if (lat && lng) {
+              setDropoffCoords({ lat, lng });
+              addRecentLocation(name, lat, lng);
+            }
           }
           setIsExpanded(false);
         }}

@@ -57,7 +57,7 @@ export default function RideHistoryScreen() {
       <View className="mr-4">
         <Ionicons name="bicycle-outline" size={24} color="black" />
       </View>
-      <View className="flex-1">
+      <View className="flex-1 mr-6">
         <Text
           className="text-sm font-body-semibold text-black"
           numberOfLines={2}
@@ -90,10 +90,11 @@ export default function RideHistoryScreen() {
         {getStatusLabel(item.status) === "ongoing" ? (
           <View className="bg-[#A7EB0733] px-2 py-0.5 rounded-full mt-1">
             <Text
-              className="text-[10px] text-[#A7EB07] font-body-bold"
+              className="text-[10px] text-[#5D8200] font-body-bold"
               style={{ fontFamily: "NunitoSans_600SemiBold", fontSize: 12 }}
             >
-              {item.status.charAt(0).toUpperCase() + item.status.slice(1)}
+              {item.status.charAt(0).toUpperCase() +
+                item.status.slice(1).replace(/_/g, " ")}
             </Text>
           </View>
         ) : (
@@ -105,7 +106,7 @@ export default function RideHistoryScreen() {
                   : "checkmark-circle"
               }
               size={18}
-              color={item.status === "cancelled" ? "#D80606" : "#A7EB07"}
+              color={item.status === "cancelled" ? "#D80606" : "#5D8200"}
             />
           </TouchableOpacity>
         )}
