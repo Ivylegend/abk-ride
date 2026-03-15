@@ -15,7 +15,7 @@ import { getErrorMessage } from "@/lib/client";
 import { useRealtime } from "@/providers/RealtimeProvider";
 import { useDeliveryStore } from "@/store/use-delivery-store";
 import { useUserType } from "@/store/use-user-type";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import * as WebBrowser from "expo-web-browser";
 import React, { useCallback, useEffect, useState } from "react";
 import {
@@ -43,6 +43,7 @@ const CourierDeliverySheet = ({
   const { userType } = useUserType();
   const isRider = userType === "rider";
   const insets = useSafeAreaInsets();
+  const queryClient = useQueryClient();
   const { orders, jobBids, trackRiderLocation } = useRealtime();
 
   // Rider Profile for matching
@@ -281,6 +282,8 @@ const CourierDeliverySheet = ({
       if (response) {
         setActiveOrder(response);
         setCurrentStep("SEARCHING");
+        queryClient.invalidateQueries({ queryKey: ["order"] });
+        queryClient.invalidateQueries({ queryKey: ["orders"] });
       }
     } catch (error) {
       Alert.alert("Order Error", getErrorMessage(error));
@@ -299,6 +302,8 @@ const CourierDeliverySheet = ({
       try {
         setIsLoading(true);
         await cancelOrder(activeOrder.id);
+        queryClient.invalidateQueries({ queryKey: ["order"] });
+        queryClient.invalidateQueries({ queryKey: ["orders"] });
         resetCustomerForm();
       } catch (error) {
         Alert.alert("Cancel Error", getErrorMessage(error));
@@ -341,6 +346,8 @@ const CourierDeliverySheet = ({
           );
         }
 
+        queryClient.invalidateQueries({ queryKey: ["order"] });
+        queryClient.invalidateQueries({ queryKey: ["orders"] });
         resetCustomerForm();
         setShowTrackNotification(true);
       }
@@ -360,11 +367,15 @@ const CourierDeliverySheet = ({
 
   const handleVerifyPickupOTP = async (orderId: string, otp: string) => {
     await verifyPickupOtpAndInTransit(orderId, otp);
+    queryClient.invalidateQueries({ queryKey: ["order"] });
+    queryClient.invalidateQueries({ queryKey: ["orders"] });
     // Real-time listener will update states
   };
 
   const handleVerifyDropoffOTP = async (orderId: string, otp: string) => {
     await verifyDropoffOtpAndCompleted(orderId, otp);
+    queryClient.invalidateQueries({ queryKey: ["order"] });
+    queryClient.invalidateQueries({ queryKey: ["orders"] });
     // Real-time listener will update states
   };
 

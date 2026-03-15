@@ -2,6 +2,7 @@ import AppMap from "@/components/AppMap";
 import {
   getOrderById,
   verifyDropoffOtpAndCompleted,
+  verifyPickupOtpAndInTransit,
 } from "@/lib/actions/orders.actions";
 import { getErrorMessage } from "@/lib/client";
 import { useUserType } from "@/store/use-user-type";
@@ -97,11 +98,23 @@ export default function OrderDetailsScreen() {
 
     try {
       setIsVerifying(true);
-      await verifyDropoffOtpAndCompleted(order.id, fullOtp);
-      queryClient.invalidateQueries({ queryKey: ["order", id] });
+      const isPickup =
+        order.status === "accepted" || order.status === "rider_assigned";
+
+      if (isPickup) {
+        await verifyPickupOtpAndInTransit(order.id, fullOtp);
+        Alert.alert("Success", "Pickup verified! The order is now in transit.");
+      } else {
+        await verifyDropoffOtpAndCompleted(order.id, fullOtp);
+        Alert.alert("Success", "Delivery completed successfully!");
+      }
+
+      // Invalidate all order-related queries
+      queryClient.invalidateQueries({ queryKey: ["order"] });
+      queryClient.invalidateQueries({ queryKey: ["orders"] });
+
       setOtpModalVisible(false);
       setOtpValue(["", "", "", "", "", ""]);
-      Alert.alert("Success", "Delivery completed successfully!");
     } catch (error) {
       Alert.alert(
         "Verification Error",
@@ -319,25 +332,31 @@ export default function OrderDetailsScreen() {
                 </Text>
               </TouchableOpacity>
               {isRider &&
-                (order.status === "in_transit" ||
-                  order.status === "picked_up") && (
+                [
+                  "accepted",
+                  "rider_assigned",
+                  "in_transit",
+                  "picked_up",
+                ].includes(order.status) && (
                   <TouchableOpacity
                     onPress={() => setOtpModalVisible(true)}
                     className="h-16 bg-primary rounded-2xl items-center justify-center"
                   >
                     <Text className="text-white font-heading-bold text-lg">
-                      Complete Delivery
+                      {["accepted", "rider_assigned"].includes(order.status)
+                        ? "Verify Pickup"
+                        : "Verify Dropoff"}
                     </Text>
                   </TouchableOpacity>
                 )}
             </>
           ) : (
             <>
-              <TouchableOpacity className="h-16 bg-gray-50 rounded-2xl items-center justify-center mb-4">
+              {/* <TouchableOpacity className="h-16 bg-gray-50 rounded-2xl items-center justify-center mb-4">
                 <Text className="text-black font-heading-bold text-lg">
                   Rebook
                 </Text>
-              </TouchableOpacity>
+              </TouchableOpacity> */}
               <TouchableOpacity className="h-16 bg-gray-50 rounded-2xl items-center justify-center">
                 <Text className="text-black font-heading-bold text-lg">
                   Give a Review
@@ -365,18 +384,21 @@ export default function OrderDetailsScreen() {
             <View className="items-center mb-8">
               <View className="w-12 h-1.5 bg-gray-200 rounded-full mb-6" />
               <Text className="text-2xl font-heading-bold text-black mb-2 text-center">
-                Confirm Delivery
+                {["accepted", "rider_assigned"].includes(order.status)
+                  ? "Confirm Pickup"
+                  : "Confirm Delivery"}
               </Text>
               <Text className="text-gray-500 font-body text-center mb-10 px-4">
-                Enter the 6-digit security code from the receiver to complete
-                this delivery.
+                {["accepted", "rider_assigned"].includes(order.status)
+                  ? "Enter the 6-digit security code from the sender to verify pickup."
+                  : "Enter the 6-digit security code from the receiver to complete this delivery."}
               </Text>
 
               <View className="flex-row justify-between w-full mb-10">
                 {otpValue.map((digit: string, index: number) => (
                   <View
                     key={index}
-                    className={`w-11 h-16 border-2 rounded-2xl items-center justify-center bg-gray-50 ${
+                    className={`w-14 h-16 border-2 rounded-2xl items-center justify-center bg-gray-50 ${
                       digit ? "border-primary" : "border-gray-100"
                     }`}
                   >
