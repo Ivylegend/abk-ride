@@ -284,6 +284,7 @@ const CourierDeliverySheet = ({
         setCurrentStep("SEARCHING");
         queryClient.invalidateQueries({ queryKey: ["order"] });
         queryClient.invalidateQueries({ queryKey: ["orders"] });
+        queryClient.invalidateQueries({ queryKey: ["riderProfile"] });
       }
     } catch (error) {
       Alert.alert("Order Error", getErrorMessage(error));
@@ -304,6 +305,7 @@ const CourierDeliverySheet = ({
         await cancelOrder(activeOrder.id);
         queryClient.invalidateQueries({ queryKey: ["order"] });
         queryClient.invalidateQueries({ queryKey: ["orders"] });
+        queryClient.invalidateQueries({ queryKey: ["riderProfile"] });
         resetCustomerForm();
       } catch (error) {
         Alert.alert("Cancel Error", getErrorMessage(error));
@@ -348,6 +350,7 @@ const CourierDeliverySheet = ({
 
         queryClient.invalidateQueries({ queryKey: ["order"] });
         queryClient.invalidateQueries({ queryKey: ["orders"] });
+        queryClient.invalidateQueries({ queryKey: ["riderProfile"] });
         resetCustomerForm();
         setShowTrackNotification(true);
       }
@@ -369,6 +372,7 @@ const CourierDeliverySheet = ({
     await verifyPickupOtpAndInTransit(orderId, otp);
     queryClient.invalidateQueries({ queryKey: ["order"] });
     queryClient.invalidateQueries({ queryKey: ["orders"] });
+    queryClient.invalidateQueries({ queryKey: ["riderProfile"] });
     // Real-time listener will update states
   };
 
@@ -376,6 +380,7 @@ const CourierDeliverySheet = ({
     await verifyDropoffOtpAndCompleted(orderId, otp);
     queryClient.invalidateQueries({ queryKey: ["order"] });
     queryClient.invalidateQueries({ queryKey: ["orders"] });
+    queryClient.invalidateQueries({ queryKey: ["riderProfile"] });
     // Real-time listener will update states
   };
 

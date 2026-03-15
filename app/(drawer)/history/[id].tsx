@@ -120,6 +120,7 @@ export default function OrderDetailsScreen() {
       // Invalidate all order-related queries
       queryClient.invalidateQueries({ queryKey: ["order"] });
       queryClient.invalidateQueries({ queryKey: ["orders"] });
+      queryClient.invalidateQueries({ queryKey: ["riderProfile"] });
 
       setOtpModalVisible(false);
       setOtpValue(["", "", "", "", "", ""]);
