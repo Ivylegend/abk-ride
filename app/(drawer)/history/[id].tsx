@@ -14,8 +14,11 @@ import React, { useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  KeyboardAvoidingView,
   Linking,
   Modal,
+  Platform,
+  RefreshControl,
   ScrollView,
   Text,
   TextInput,
@@ -30,7 +33,12 @@ export default function OrderDetailsScreen() {
   const { userType } = useUserType();
   const isRider = userType === "rider";
 
-  const { data: order, isLoading } = useQuery({
+  const {
+    data: order,
+    isLoading,
+    refetch,
+    isRefetching,
+  } = useQuery({
     queryKey: ["order", id],
     queryFn: () => getOrderById(id as string),
     enabled: !!id,
@@ -212,7 +220,16 @@ export default function OrderDetailsScreen() {
         </View>
       </View>
 
-      <ScrollView className="flex-1">
+      <ScrollView
+        className="flex-1"
+        refreshControl={
+          <RefreshControl
+            refreshing={isRefetching}
+            onRefresh={refetch}
+            tintColor="#D80606"
+          />
+        }
+      >
         {/* Real Map */}
         <View className="mx-6 h-48 bg-gray-100 rounded-3xl overflow-hidden mt-4">
           <AppMap
@@ -373,86 +390,91 @@ export default function OrderDetailsScreen() {
         animationType="slide"
         onRequestClose={() => setOtpModalVisible(false)}
       >
-        <View
-          style={{
-            flex: 1,
-            backgroundColor: "rgba(0,0,0,0.5)",
-            justifyContent: "flex-end",
-          }}
+        <KeyboardAvoidingView
+          behavior={Platform.OS === "ios" ? "padding" : "height"}
+          className="flex-1"
         >
-          <View className="bg-white rounded-t-[40px] px-8 pt-8 pb-12 shadow-2xl">
-            <View className="items-center mb-8">
-              <View className="w-12 h-1.5 bg-gray-200 rounded-full mb-6" />
-              <Text className="text-2xl font-heading-bold text-black mb-2 text-center">
-                {["accepted", "rider_assigned"].includes(order.status)
-                  ? "Confirm Pickup"
-                  : "Confirm Delivery"}
-              </Text>
-              <Text className="text-gray-500 font-body text-center mb-10 px-4">
-                {["accepted", "rider_assigned"].includes(order.status)
-                  ? "Enter the 6-digit security code from the sender to verify pickup."
-                  : "Enter the 6-digit security code from the receiver to complete this delivery."}
-              </Text>
+          <View
+            style={{
+              flex: 1,
+              backgroundColor: "rgba(0,0,0,0.5)",
+              justifyContent: "flex-end",
+            }}
+          >
+            <View className="bg-white rounded-t-[40px] px-8 pt-8 pb-12 shadow-2xl">
+              <View className="items-center mb-8">
+                <View className="w-12 h-1.5 bg-gray-200 rounded-full mb-6" />
+                <Text className="text-2xl font-heading-bold text-black mb-2 text-center">
+                  {["accepted", "rider_assigned"].includes(order.status)
+                    ? "Confirm Pickup"
+                    : "Confirm Delivery"}
+                </Text>
+                <Text className="text-gray-500 font-body text-center mb-10 px-4">
+                  {["accepted", "rider_assigned"].includes(order.status)
+                    ? "Enter the 6-digit security code from the sender to verify pickup."
+                    : "Enter the 6-digit security code from the receiver to complete this delivery."}
+                </Text>
 
-              <View className="flex-row justify-between w-full mb-10">
-                {otpValue.map((digit: string, index: number) => (
-                  <View
-                    key={index}
-                    className={`w-14 h-16 border-2 rounded-2xl items-center justify-center bg-gray-50 ${
-                      digit ? "border-primary" : "border-gray-100"
+                <View className="flex-row justify-between w-full mb-10">
+                  {otpValue.map((digit: string, index: number) => (
+                    <View
+                      key={index}
+                      className={`w-14 h-16 border-2 rounded-2xl items-center justify-center bg-gray-50 ${
+                        digit ? "border-primary" : "border-gray-100"
+                      }`}
+                    >
+                      <TextInput
+                        ref={(el) => {
+                          otpInputs.current[index] = el;
+                        }}
+                        value={digit}
+                        onChangeText={(text: string) =>
+                          handleOtpChange(text, index)
+                        }
+                        onKeyPress={(e: any) => handleOtpKeyPress(e, index)}
+                        keyboardType="number-pad"
+                        maxLength={1}
+                        className="text-2xl font-heading-bold text-black text-center w-full"
+                        autoFocus={index === 0}
+                      />
+                    </View>
+                  ))}
+                </View>
+
+                <View className="flex-row w-full gap-4">
+                  <TouchableOpacity
+                    onPress={() => {
+                      setOtpModalVisible(false);
+                      setOtpValue(["", "", "", "", "", ""]);
+                    }}
+                    className="flex-1 h-16 border-2 border-gray-100 rounded-2xl items-center justify-center"
+                  >
+                    <Text className="text-gray-400 font-heading-bold text-lg">
+                      Cancel
+                    </Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    onPress={handleVerifyOTP}
+                    disabled={otpValue.some((d: string) => !d) || isVerifying}
+                    className={`flex-[2] h-16 rounded-2xl items-center justify-center ${
+                      otpValue.every((d: string) => d)
+                        ? "bg-primary"
+                        : "bg-gray-200"
                     }`}
                   >
-                    <TextInput
-                      ref={(el) => {
-                        otpInputs.current[index] = el;
-                      }}
-                      value={digit}
-                      onChangeText={(text: string) =>
-                        handleOtpChange(text, index)
-                      }
-                      onKeyPress={(e: any) => handleOtpKeyPress(e, index)}
-                      keyboardType="number-pad"
-                      maxLength={1}
-                      className="text-2xl font-heading-bold text-black text-center w-full"
-                      autoFocus={index === 0}
-                    />
-                  </View>
-                ))}
-              </View>
-
-              <View className="flex-row w-full gap-4">
-                <TouchableOpacity
-                  onPress={() => {
-                    setOtpModalVisible(false);
-                    setOtpValue(["", "", "", "", "", ""]);
-                  }}
-                  className="flex-1 h-16 border-2 border-gray-100 rounded-2xl items-center justify-center"
-                >
-                  <Text className="text-gray-400 font-heading-bold text-lg">
-                    Cancel
-                  </Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  onPress={handleVerifyOTP}
-                  disabled={otpValue.some((d: string) => !d) || isVerifying}
-                  className={`flex-[2] h-16 rounded-2xl items-center justify-center ${
-                    otpValue.every((d: string) => d)
-                      ? "bg-primary"
-                      : "bg-gray-200"
-                  }`}
-                >
-                  {isVerifying ? (
-                    <ActivityIndicator color="white" />
-                  ) : (
-                    <Text className="text-white font-heading-bold text-lg">
-                      Finish
-                    </Text>
-                  )}
-                </TouchableOpacity>
+                    {isVerifying ? (
+                      <ActivityIndicator color="white" />
+                    ) : (
+                      <Text className="text-white font-heading-bold text-lg">
+                        Finish
+                      </Text>
+                    )}
+                  </TouchableOpacity>
+                </View>
               </View>
             </View>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
     </SafeAreaView>
   );
