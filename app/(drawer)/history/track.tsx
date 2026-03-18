@@ -47,7 +47,7 @@ export default function TrackOrderScreen() {
   if (isLoading) {
     return (
       <View className="flex-1 bg-white items-center justify-center">
-        <ActivityIndicator size="large" color="#D80606" />
+        <ActivityIndicator size="large" color="#3DC75A" />
       </View>
     );
   }

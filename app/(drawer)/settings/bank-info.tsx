@@ -110,7 +110,7 @@ export default function BankInformationScreen() {
   if (isProfileLoading) {
     return (
       <View className="flex-1 bg-white items-center justify-center">
-        <ActivityIndicator color="#D80606" />
+        <ActivityIndicator color="#3DC75A" />
       </View>
     );
   }
@@ -141,7 +141,7 @@ export default function BankInformationScreen() {
               />
               {isResolving && (
                 <View className="absolute right-4">
-                  <ActivityIndicator size="small" color="#D80606" />
+                  <ActivityIndicator size="small" color="#3DC75A" />
                 </View>
               )}
             </View>

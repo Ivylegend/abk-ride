@@ -53,7 +53,7 @@ export default function OrderDetailsScreen() {
   if (isLoading) {
     return (
       <SafeAreaView className="flex-1 bg-white items-center justify-center">
-        <ActivityIndicator size="large" color="#D80606" />
+        <ActivityIndicator size="large" color="#3DC75A" />
       </SafeAreaView>
     );
   }
@@ -227,7 +227,7 @@ export default function OrderDetailsScreen() {
           <RefreshControl
             refreshing={isRefetching}
             onRefresh={refetch}
-            tintColor="#D80606"
+            tintColor="#3DC75A"
           />
         }
       >

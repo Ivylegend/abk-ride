@@ -137,7 +137,7 @@ export default function RideHistoryScreen() {
                   : "checkmark-circle"
               }
               size={18}
-              color={item.status === "cancelled" ? "#D80606" : "#5D8200"}
+              color={item.status === "cancelled" ? "#3DC75A" : "#5D8200"}
             />
           </TouchableOpacity>
         )}
@@ -264,7 +264,7 @@ export default function RideHistoryScreen() {
 
       {isLoading ? (
         <View className="flex-1 items-center justify-center">
-          <ActivityIndicator size="large" color="#D80606" />
+          <ActivityIndicator size="large" color="#3DC75A" />
         </View>
       ) : (
         <FlatList

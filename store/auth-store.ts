@@ -1,5 +1,5 @@
 /**
- * Prumpt Auth Store
+ * ABK Ride Auth Store
  */
 
 import {

@@ -1,5 +1,5 @@
 /**
- * Prumpt Axios API Client
+ * ABK Ride Axios API Client
  */
 
 import { secureStorage } from "@/utils/storage/secure-storage";
@@ -64,7 +64,11 @@ export interface ApiResponse<T = any> {
 export const getErrorMessage = (error: unknown): string => {
   if (isAxiosError(error)) {
     const data = error.response?.data as any;
-    const message = data?.detail || data?.message || error.message || "An unexpected error occurred";
+    const message =
+      data?.detail ||
+      data?.message ||
+      error.message ||
+      "An unexpected error occurred";
 
     if (Array.isArray(message)) return message[0];
     return message;

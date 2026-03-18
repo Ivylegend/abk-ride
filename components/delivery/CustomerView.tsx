@@ -94,10 +94,10 @@ const CustomerView = ({
                   <MaterialIcons
                     name="directions-bike"
                     size={44}
-                    color="#D80606"
+                    color="#3DC75A"
                   />
                 </View>
-                <ActivityIndicator size="small" color="#D80606" />
+                <ActivityIndicator size="small" color="#3DC75A" />
               </View>
             )}
 
@@ -284,7 +284,7 @@ const CustomerView = ({
                   <MaterialIcons
                     name="directions-bike"
                     size={32}
-                    color="#D80606"
+                    color="#3DC75A"
                   />
                 </View>
                 <View>
@@ -340,7 +340,7 @@ const CustomerView = ({
                 className="bg-gray-50 p-5 rounded-2xl flex-row items-center mb-3 border border-gray-100"
               >
                 <View className="h-10 w-10 bg-white rounded-full items-center justify-center shadow-sm">
-                  <Ionicons name="cash-outline" size={22} color="#D80606" />
+                  <Ionicons name="cash-outline" size={22} color="#3DC75A" />
                 </View>
                 <View className="ml-4 flex-1">
                   <Text className="text-base font-heading-bold text-black">
@@ -367,7 +367,7 @@ const CustomerView = ({
                 className="bg-gray-50 p-5 rounded-2xl flex-row items-center mb-8 border border-gray-100"
               >
                 <View className="h-10 w-10 bg-white rounded-full items-center justify-center shadow-sm">
-                  <Ionicons name="card-outline" size={22} color="#D80606" />
+                  <Ionicons name="card-outline" size={22} color="#3DC75A" />
                 </View>
                 <View className="ml-4 flex-1">
                   <Text className="text-base font-heading-bold text-black">

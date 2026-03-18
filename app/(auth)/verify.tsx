@@ -141,7 +141,7 @@ export default function VerifyScreen() {
             className="font-body-bold text-primary"
             style={{
               fontFamily: "NunitoSans_700Bold",
-              color: isResending ? "#9CA3AF" : "#D80606",
+              color: isResending ? "#9CA3AF" : "#3DC75A",
             }}
           >
             {isResending ? "Sending..." : "Resend"}

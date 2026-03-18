@@ -106,7 +106,7 @@ const Select = ({
                     {option.label}
                   </Text>
                   {value === option.value && (
-                    <Ionicons name="checkmark" size={20} color="#D80606" />
+                    <Ionicons name="checkmark" size={20} color="#3DC75A" />
                   )}
                 </TouchableOpacity>
               ))}

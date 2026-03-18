@@ -65,7 +65,7 @@ const BidNotificationCard = ({
         <View className="flex-row justify-between items-start mb-3">
           <View className="flex-row items-center">
             <View className="h-10 w-10 bg-primary/10 rounded-full items-center justify-center mr-3">
-              <MaterialIcons name="directions-bike" size={24} color="#D80606" />
+              <MaterialIcons name="directions-bike" size={24} color="#3DC75A" />
             </View>
             <View>
               <Text className="text-gray-400 text-[10px] uppercase font-body-bold">

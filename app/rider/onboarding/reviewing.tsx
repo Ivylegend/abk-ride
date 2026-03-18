@@ -63,7 +63,7 @@ export default function ReviewingScreen() {
               cx="50"
               cy="50"
               r="45"
-              stroke="#D80606"
+              stroke="#3DC75A"
               strokeWidth="4"
               strokeDasharray="280"
               strokeDashoffset="75"
@@ -73,7 +73,7 @@ export default function ReviewingScreen() {
           </Svg>
         </Animated.View>
         <View className="absolute items-center justify-center">
-          <Ionicons name="bicycle" size={60} color="#D80606" />
+          <Ionicons name="bicycle" size={60} color="#3DC75A" />
         </View>
       </View>
 

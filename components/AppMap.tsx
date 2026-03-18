@@ -87,7 +87,7 @@ export default function AppMap({
       {routeCoordinates.length > 0 && (
         <Polyline
           coordinates={routeCoordinates}
-          strokeColor="#D80606"
+          strokeColor="#3DC75A"
           strokeWidth={3}
           lineDashPattern={[5, 10]}
         />

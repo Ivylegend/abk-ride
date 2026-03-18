@@ -12,7 +12,7 @@ export default function Index() {
           flex: 1,
           justifyContent: "center",
           alignItems: "center",
-          backgroundColor: "#D80606",
+          backgroundColor: "#3DC75A",
         }}
       >
         <ActivityIndicator size="large" color="#ffffff" />

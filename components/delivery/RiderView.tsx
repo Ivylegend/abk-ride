@@ -166,7 +166,7 @@ const RiderView = ({
   if (isProfileLoading && !riderProfile) {
     return (
       <View className="py-10 items-center justify-center">
-        <ActivityIndicator color="#D80606" />
+        <ActivityIndicator color="#3DC75A" />
       </View>
     );
   }

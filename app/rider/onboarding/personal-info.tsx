@@ -226,7 +226,7 @@ export default function PersonalInfoScreen() {
             />
             {isResolving && (
               <View className="absolute right-4 top-10">
-                <ActivityIndicator size="small" color="#D80606" />
+                <ActivityIndicator size="small" color="#3DC75A" />
               </View>
             )}
           </View>

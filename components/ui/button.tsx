@@ -55,7 +55,7 @@ const Button = ({
       {...props}
     >
       {isLoading ? (
-        <ActivityIndicator color={isOutline ? "#D80606" : "#FFFFFF"} />
+        <ActivityIndicator color={isOutline ? "#3DC75A" : "#FFFFFF"} />
       ) : (
         <>
           {children || (
