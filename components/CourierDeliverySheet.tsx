@@ -23,7 +23,9 @@ import {
   Keyboard,
   KeyboardAvoidingView,
   Platform,
+  ScrollView,
   TouchableWithoutFeedback,
+  useWindowDimensions,
 } from "react-native";
 import Animated, {
   SharedValue,
@@ -43,6 +45,7 @@ const CourierDeliverySheet = ({
   const { userType } = useUserType();
   const isRider = userType === "rider";
   const insets = useSafeAreaInsets();
+  const { height: screenHeight } = useWindowDimensions();
   const queryClient = useQueryClient();
   const { orders, jobBids, trackRiderLocation } = useRealtime();
 
@@ -60,12 +63,14 @@ const CourierDeliverySheet = ({
 
   // Customer Form State
   const {
+    serviceType,
     pickup,
     dropoff,
     pickupCoords,
     dropoffCoords,
     currentStep,
     activeOrder,
+    setServiceType,
     setPickup,
     setDropoff,
     setPickupCoords,
@@ -395,10 +400,20 @@ const CourierDeliverySheet = ({
     ],
   }));
 
+  const customerHeightRatio =
+    currentStep === "SEARCHING" || currentStep === "FOUND" || currentStep === "PAYMENT"
+      ? 0.62
+      : 0.54;
+  const maxSheetHeight = Math.max(
+    screenHeight * (isRider ? 0.62 : customerHeightRatio),
+    420,
+  );
+
   if (isExpanded) {
     return (
       <LocationSelectionView
         insets={insets}
+        serviceType={serviceType}
         pickup={pickup}
         setPickup={setPickup}
         dropoff={dropoff}
@@ -443,49 +458,63 @@ const CourierDeliverySheet = ({
     >
       <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
         <Animated.View
-          className="bg-white rounded-t-[40px] p-8 shadow-2xl"
-          style={animatedContainerStyle}
+          className="rounded-t-[40px] border-t border-[#D5F0DB] bg-white px-6 pb-8 pt-6 shadow-2xl"
+          style={[animatedContainerStyle, { maxHeight: maxSheetHeight }]}
         >
           {isRider ? (
-            <RiderView
-              currentOrder={riderActiveOrder || null}
-              onAcceptOrder={handleRiderAccept}
-              onArrivePickup={handleRiderArrivePickup}
-              onVerifyPickupOTP={handleVerifyPickupOTP}
-              onVerifyDropoffOTP={handleVerifyDropoffOTP}
-            />
+            <ScrollView
+              showsVerticalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+              contentContainerStyle={{ paddingBottom: 20 }}
+            >
+              <RiderView
+                currentOrder={riderActiveOrder || null}
+                onAcceptOrder={handleRiderAccept}
+                onArrivePickup={handleRiderArrivePickup}
+                onVerifyPickupOTP={handleVerifyPickupOTP}
+                onVerifyDropoffOTP={handleVerifyDropoffOTP}
+              />
+            </ScrollView>
           ) : (
-            <CustomerView
-              currentStep={currentStep}
-              pickup={pickup}
-              dropoff={dropoff}
-              phone={phone}
-              setPhone={setPhone}
-              email={email}
-              setEmail={setEmail}
-              orderBids={orderBids}
-              currentOrder={activeOrder}
-              deliveryPreview={deliveryPreview}
-              isLoading={isLoading}
-              isKeyboardVisible={isKeyboardVisible}
-              onExpand={(field) => {
-                setActiveInput(field);
-                setIsExpanded(true);
-              }}
-              onStartSearching={startSearching}
-              onCancelOrder={handleCancelOrder}
-              onAcceptBid={handleAcceptBid}
-              onActivateOrder={handleActivateOrder}
-              onContinueToPayment={() => setCurrentStep("PAYMENT")}
-              onGoBackFromPayment={() => {
-                if (selectedBidId) {
-                  setSelectedBidId(null);
-                  setCurrentStep("SEARCHING");
-                } else {
-                  setCurrentStep("FOUND");
-                }
-              }}
-            />
+            <ScrollView
+              showsVerticalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+              contentContainerStyle={{ paddingBottom: 20 }}
+            >
+              <CustomerView
+                serviceType={serviceType}
+                setServiceType={setServiceType}
+                currentStep={currentStep}
+                pickup={pickup}
+                dropoff={dropoff}
+                phone={phone}
+                setPhone={setPhone}
+                email={email}
+                setEmail={setEmail}
+                orderBids={orderBids}
+                currentOrder={activeOrder}
+                deliveryPreview={deliveryPreview}
+                isLoading={isLoading}
+                isKeyboardVisible={isKeyboardVisible}
+                onExpand={(field) => {
+                  setActiveInput(field);
+                  setIsExpanded(true);
+                }}
+                onStartSearching={startSearching}
+                onCancelOrder={handleCancelOrder}
+                onAcceptBid={handleAcceptBid}
+                onActivateOrder={handleActivateOrder}
+                onContinueToPayment={() => setCurrentStep("PAYMENT")}
+                onGoBackFromPayment={() => {
+                  if (selectedBidId) {
+                    setSelectedBidId(null);
+                    setCurrentStep("SEARCHING");
+                  } else {
+                    setCurrentStep("FOUND");
+                  }
+                }}
+              />
+            </ScrollView>
           )}
         </Animated.View>
       </TouchableWithoutFeedback>

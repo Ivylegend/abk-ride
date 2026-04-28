@@ -6,9 +6,13 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        primary: "#3DC75A",
-        darkGreen: "#2A8E40",
-        oliveGreen: "#838B16",
+        primary: "#16A34A",
+        darkGreen: "#166534",
+        oliveGreen: "#65A30D",
+        mintGreen: "#DCFCE7",
+        softGreen: "#86EFAC",
+        forestGreen: "#14532D",
+        surfaceGreen: "#F0FDF4",
         mutedGray: "#D9D9D9B2",
       },
       fontFamily: {

@@ -180,7 +180,19 @@ const RiderView = ({
   if (step === "OFFLINE" || step === "ONLINE") {
     return (
       <View className="py-2">
-        <View className="flex-row justify-between mb-8 px-2">
+        <View className="rounded-[28px] bg-surfaceGreen p-5">
+          <Text className="font-body-semibold text-xs uppercase tracking-[2px] text-[#15803D]">
+            Driver dashboard
+          </Text>
+          <Text className="mt-1 font-heading-bold text-[28px] text-[#111827]">
+            {step === "ONLINE" ? "You’re live" : "Start taking trips"}
+          </Text>
+          <Text className="mt-2 font-body text-sm leading-5 text-[#4B5563]">
+            Go online to receive ride and courier requests from customers nearby.
+          </Text>
+        </View>
+
+        <View className="mt-5 flex-row justify-between rounded-[28px] border border-[#DCF3DF] bg-white px-5 py-6">
           <View>
             <Text className="text-gray-400 font-body mb-2 text-xs uppercase tracking-wider">
               Trips Completed
@@ -199,7 +211,7 @@ const RiderView = ({
           </View>
         </View>
 
-        <View className="flex-row">
+        <View className="mt-5 flex-row">
           <Button
             title={step === "OFFLINE" ? "Go Online" : "Go Offline"}
             onPress={handleToggleAvailability}
@@ -220,16 +232,24 @@ const RiderView = ({
   if (step === "INCOMING") {
     return (
       <View className="py-2">
-        <Text className="text-2xl font-heading-bold text-black mb-6">
-          N{Number(currentOrder?.total_amount || 0).toLocaleString()} Ride
-        </Text>
-        <View className="h-[2px] bg-primary w-full mb-6" />
+        <View className="rounded-[28px] bg-surfaceGreen p-5">
+          <Text className="font-body-semibold text-xs uppercase tracking-[2px] text-[#15803D]">
+            New request
+          </Text>
+          <Text className="mt-1 text-2xl font-heading-bold text-black">
+            N{Number(currentOrder?.total_amount || 0).toLocaleString()} request
+          </Text>
+          <Text className="mt-2 font-body text-sm text-[#4B5563]">
+            Review the route and verify pickup when you’re ready to start.
+          </Text>
+        </View>
 
-        <View className="flex-row mb-8">
+        <View className="mt-5 rounded-[28px] border border-[#DCF3DF] bg-white p-5">
+          <View className="flex-row mb-8">
           <View className="items-center mr-4 pt-1">
-            <View className="h-4 w-4 rounded-full bg-blue-700" />
-            <View className="w-[1px] h-8 border-l border-dashed border-black my-1" />
-            <View className="h-4 w-4 rounded-full bg-oliveGreen" />
+            <View className="h-4 w-4 rounded-full bg-primary" />
+            <View className="w-[2px] h-8 rounded-full bg-[#DCFCE7] my-1" />
+            <View className="h-4 w-4 rounded-full bg-darkGreen" />
           </View>
           <View className="flex-1">
             <Text className="text-base font-body-semibold text-black mb-4">
@@ -255,6 +275,7 @@ const RiderView = ({
             </Text>
           </View>
         </View>
+        </View>
 
         <Button
           title="Accept & Verify Pickup"
@@ -272,7 +293,16 @@ const RiderView = ({
   // Active Order States (Accepted, Arrived, Picked Up)
   return (
     <View className="py-2">
-      <View className="flex-row items-center justify-between mb-10">
+      <View className="rounded-[28px] bg-surfaceGreen p-5">
+        <Text className="font-body-semibold text-xs uppercase tracking-[2px] text-[#15803D]">
+          Active trip
+        </Text>
+        <Text className="mt-1 font-heading-bold text-[28px] text-[#111827]">
+          Keep the journey moving
+        </Text>
+      </View>
+
+      <View className="mt-5 flex-row items-center justify-between rounded-[28px] border border-[#DCF3DF] bg-white p-5">
         <View className="flex-row items-center">
           <View className="h-14 w-14 rounded-full overflow-hidden mr-4 bg-gray-100">
             <Image
@@ -293,11 +323,11 @@ const RiderView = ({
         </TouchableOpacity>
       </View>
 
-      <View className="flex-row mb-10">
+      <View className="mt-5 flex-row rounded-[28px] border border-[#DCF3DF] bg-white p-5 mb-10">
         <View className="items-center mr-4 pt-1">
-          <View className="h-4 w-4 rounded-full bg-blue-700" />
-          <View className="w-[1px] h-8 border-l border-dashed border-black my-1" />
-          <View className="h-4 w-4 rounded-full bg-oliveGreen" />
+          <View className="h-4 w-4 rounded-full bg-primary" />
+          <View className="w-[2px] h-8 rounded-full bg-[#DCFCE7] my-1" />
+          <View className="h-4 w-4 rounded-full bg-darkGreen" />
         </View>
         <View className="flex-1">
           <Text

@@ -19,7 +19,12 @@ export default function HomeScreen() {
   const [location, setLocation] = useState<Location.LocationObject | null>(
     null,
   );
-  const { pickup, dropoff, pickupCoords, dropoffCoords } = useDeliveryStore();
+  const {
+    pickup,
+    dropoff,
+    pickupCoords,
+    dropoffCoords,
+  } = useDeliveryStore();
 
   useEffect(() => {
     (async () => {
@@ -38,15 +43,36 @@ export default function HomeScreen() {
   const { showTrackNotification, setShowTrackNotification } =
     useDeliveryStore();
 
+  const mapRegion = location
+    ? pickupCoords && dropoffCoords
+      ? {
+          latitude: (pickupCoords.lat + dropoffCoords.lat) / 2,
+          longitude: (pickupCoords.lng + dropoffCoords.lng) / 2,
+          latitudeDelta:
+            Math.max(Math.abs(pickupCoords.lat - dropoffCoords.lat) * 1.8, 0.04),
+          longitudeDelta:
+            Math.max(
+              Math.abs(pickupCoords.lng - dropoffCoords.lng) * 1.8,
+              0.04,
+            ),
+        }
+      : {
+          latitude: pickupCoords ? pickupCoords.lat : location.coords.latitude,
+          longitude: pickupCoords ? pickupCoords.lng : location.coords.longitude,
+          latitudeDelta: 0.05,
+          longitudeDelta: 0.05,
+        }
+    : null;
+
   return (
-    <View className="flex-1 bg-gray-100">
-      {/* Mock Map Background */}
+    <View className="flex-1 bg-surfaceGreen">
       <View
         style={StyleSheet.absoluteFill}
-        className="bg-gray-300 items-center justify-center"
+        className="items-center justify-center bg-[#DDF4E0]"
       >
         {location && (
           <AppMap
+            key={`${pickupCoords?.lat ?? location.coords.latitude}-${pickupCoords?.lng ?? location.coords.longitude}-${dropoffCoords?.lat ?? ""}-${dropoffCoords?.lng ?? ""}`}
             onTouchStart={() => {
               isMapInteracting.value = 1;
             }}
@@ -63,16 +89,7 @@ export default function HomeScreen() {
                 isMapInteracting.value = 0;
               }
             }}
-            initialRegion={{
-              latitude: pickupCoords
-                ? pickupCoords.lat
-                : location.coords.latitude,
-              longitude: pickupCoords
-                ? pickupCoords.lng
-                : location.coords.longitude,
-              latitudeDelta: 0.05,
-              longitudeDelta: 0.05,
-            }}
+            initialRegion={mapRegion ?? undefined}
             markers={[
               {
                 id: "pickup",
@@ -82,7 +99,7 @@ export default function HomeScreen() {
                 },
                 title: "Pickup",
                 description: pickup || "Your Location",
-                pinColor: "green",
+                pinColor: "#16A34A",
               },
               ...(dropoffCoords
                 ? [
@@ -94,11 +111,25 @@ export default function HomeScreen() {
                       },
                       title: "Dropoff",
                       description: dropoff || "Dropoff Location",
-                      pinColor: "red",
+                      pinColor: "#14532D",
                     },
                   ]
                 : []),
             ]}
+            routeCoordinates={
+              pickupCoords && dropoffCoords
+                ? [
+                    {
+                      latitude: pickupCoords.lat,
+                      longitude: pickupCoords.lng,
+                    },
+                    {
+                      latitude: dropoffCoords.lat,
+                      longitude: dropoffCoords.lng,
+                    },
+                  ]
+                : []
+            }
           />
         )}
       </View>
@@ -108,16 +139,15 @@ export default function HomeScreen() {
         edges={["top"]}
         style={{ zIndex: 100 }}
       >
-        {/* Top Header */}
         <View
-          className="flex-row items-center justify-between mt-4 pointer-events-box-none"
+          className="mt-4 pointer-events-box-none"
           style={{ zIndex: 100 }}
         >
           <TouchableOpacity
             onPress={() => navigation.openDrawer()}
-            className="h-12 w-12 bg-white rounded-full items-center justify-center shadow-sm"
+            className="h-12 w-12 rounded-full items-center justify-center bg-white shadow-sm"
           >
-            <Ionicons name="menu" size={28} color="black" />
+            <Ionicons name="menu" size={24} color="#14532D" />
           </TouchableOpacity>
         </View>
       </SafeAreaView>

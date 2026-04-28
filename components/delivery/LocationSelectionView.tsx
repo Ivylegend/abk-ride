@@ -1,4 +1,7 @@
-import { useDeliveryStore } from "@/store/use-delivery-store";
+import {
+  ServiceType,
+  useDeliveryStore,
+} from "@/store/use-delivery-store";
 import { Ionicons } from "@expo/vector-icons";
 import * as Location from "expo-location";
 import React, { useState } from "react";
@@ -23,6 +26,7 @@ const GOOGLE_MAPS_API_KEY = process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY;
 
 interface LocationSelectionViewProps {
   insets: EdgeInsets;
+  serviceType: ServiceType;
   pickup: string;
   setPickup: (val: string) => void;
   dropoff: string;
@@ -34,6 +38,7 @@ interface LocationSelectionViewProps {
 
 const LocationSelectionView = ({
   insets,
+  serviceType,
   pickup,
   setPickup,
   dropoff,
@@ -46,6 +51,7 @@ const LocationSelectionView = ({
   const { recentLocations, addRecentLocation } = useDeliveryStore();
   const pickupRef = React.useRef<GooglePlacesAutocompleteRef>(null);
   const dropoffRef = React.useRef<GooglePlacesAutocompleteRef>(null);
+  const isRide = serviceType === "ride";
 
   // Sync refs with props for programmatic changes (like "Current Location" or "Recent")
   React.useEffect(() => {
@@ -117,20 +123,30 @@ const LocationSelectionView = ({
         style={{ flex: 1 }}
       >
         <View className="flex-row items-center justify-between px-6 py-4">
-          <TouchableOpacity onPress={onCollapse} className="p-1">
-            <Ionicons name="close" size={30} color="black" />
+          <TouchableOpacity
+            onPress={onCollapse}
+            className="rounded-full bg-surfaceGreen p-2"
+          >
+            <Ionicons name="close" size={24} color="#14532D" />
           </TouchableOpacity>
-          <Text className="text-xl font-heading-bold text-black flex-1 text-center mr-8">
-            Courier Delivery
-          </Text>
+          <View className="mr-8 flex-1">
+            <Text className="text-center text-xl font-heading-bold text-black">
+              {isRide ? "Plan your ride" : "Set package route"}
+            </Text>
+            <Text className="mt-1 text-center font-body text-xs text-[#4B5563]">
+              {isRide
+                ? "Choose pickup and destination like a city trip app."
+                : "Choose pickup and receiver destination for delivery."}
+            </Text>
+          </View>
         </View>
 
         <View className="px-6 mt-4">
           <View className="flex-row">
             <View className="items-center mr-4 pt-4">
-              <View className="h-5 w-5 rounded-full bg-blue-700 border-4 border-blue-200" />
-              <View className="w-[1px] h-16 border-l-2 border-dotted border-black my-1" />
-              <View className="h-5 w-5 rounded-full bg-oliveGreen border-4 border-green-100" />
+              <View className="h-5 w-5 rounded-full bg-primary border-4 border-[#BBF7D0]" />
+              <View className="w-[2px] h-16 my-1 rounded-full bg-[#DCFCE7]" />
+              <View className="h-5 w-5 rounded-full bg-darkGreen border-4 border-[#D1FAE5]" />
             </View>
 
             <View className="flex-1">
@@ -138,7 +154,7 @@ const LocationSelectionView = ({
                 <View className="border border-[#D9D9D999] rounded-xl bg-white">
                   <GooglePlacesAutocomplete
                     ref={pickupRef}
-                    placeholder="Pick Up location"
+                    placeholder={isRide ? "Pickup point" : "Pickup address"}
                     onPress={(data, details = null) => {
                       const lat = details?.geometry.location.lat;
                       const lng = details?.geometry.location.lng;
@@ -185,7 +201,7 @@ const LocationSelectionView = ({
                         elevation: 5,
                         borderRadius: 12,
                         borderWidth: 1,
-                        borderColor: "#EEE",
+                        borderColor: "#DCF3DF",
                         maxHeight: 250,
                       },
                     }}
@@ -199,11 +215,11 @@ const LocationSelectionView = ({
                   className="flex-row items-center mt-2 self-end mr-2"
                 >
                   {isDetecting ? (
-                    <ActivityIndicator size="small" color="#0000FF" />
+                    <ActivityIndicator size="small" color="#16A34A" />
                   ) : (
                     <>
-                      <Ionicons name="location" size={18} color="#0000FF" />
-                      <Text className="text-blue-700 text-sm font-body-bold ml-1">
+                      <Ionicons name="location" size={18} color="#16A34A" />
+                      <Text className="text-primary text-sm font-body-bold ml-1">
                         Current location
                       </Text>
                     </>
@@ -214,7 +230,7 @@ const LocationSelectionView = ({
                 <View className="border border-[#D9D9D999] rounded-xl bg-white">
                   <GooglePlacesAutocomplete
                     ref={dropoffRef}
-                    placeholder="Drop Off"
+                    placeholder={isRide ? "Where to?" : "Delivery destination"}
                     onPress={(data, details = null) => {
                       const lat = details?.geometry.location.lat;
                       const lng = details?.geometry.location.lng;
@@ -261,7 +277,7 @@ const LocationSelectionView = ({
                         elevation: 5,
                         borderRadius: 12,
                         borderWidth: 1,
-                        borderColor: "#EEE",
+                        borderColor: "#DCF3DF",
                         maxHeight: 250,
                       },
                     }}
@@ -274,17 +290,17 @@ const LocationSelectionView = ({
           </View>
         </View>
 
-        <View className="h-[1px] bg-gray-100 mt-8 mx-6" />
+        <View className="h-[1px] bg-[#E5F5E8] mt-8 mx-6" />
 
         <ScrollView className="flex-1 px-6" keyboardShouldPersistTaps="handled">
           {recentLocations.map((loc) => (
             <TouchableOpacity
               key={loc.id}
               onPress={() => onSelectLocation(loc.name, loc.lat, loc.lng)}
-              className="flex-row items-center py-5 border-b border-gray-50"
+              className="flex-row items-center py-5 border-b border-[#F0FDF4]"
             >
               <View className="w-12">
-                <Ionicons name="time-outline" size={26} color="#9CA3AF" />
+                <Ionicons name="time-outline" size={24} color="#16A34A" />
               </View>
               <View className="flex-1">
                 <Text className="text-base font-body-semibold text-black">

@@ -10,12 +10,15 @@ export type DeliveryStep =
   | "FOUND"
   | "PAYMENT";
 
+export type ServiceType = "ride" | "courier";
+
 interface Coords {
   lat: number;
   lng: number;
 }
 
 interface DeliveryState {
+  serviceType: ServiceType;
   pickup: string;
   dropoff: string;
   pickupCoords: Coords | null;
@@ -25,6 +28,7 @@ interface DeliveryState {
   recentLocations: RecentLocation[];
   setPickup: (val: string) => void;
   setDropoff: (val: string) => void;
+  setServiceType: (serviceType: ServiceType) => void;
   setPickupCoords: (coords: Coords | null) => void;
   setDropoffCoords: (coords: Coords | null) => void;
   setCurrentStep: (step: DeliveryStep) => void;
@@ -46,6 +50,7 @@ interface RecentLocation {
 export const useDeliveryStore = create<DeliveryState>()(
   persist(
     (set, get) => ({
+      serviceType: "ride",
       pickup: "",
       dropoff: "",
       pickupCoords: null,
@@ -54,6 +59,7 @@ export const useDeliveryStore = create<DeliveryState>()(
       activeOrder: null,
       recentLocations: [],
       showTrackNotification: false,
+      setServiceType: (serviceType) => set({ serviceType }),
       setPickup: (val) => set({ pickup: val }),
       setDropoff: (val) => set({ dropoff: val }),
       setPickupCoords: (coords) => set({ pickupCoords: coords }),
@@ -89,6 +95,7 @@ export const useDeliveryStore = create<DeliveryState>()(
       },
       clearDelivery: () =>
         set({
+          serviceType: "ride",
           pickup: "",
           dropoff: "",
           pickupCoords: null,
