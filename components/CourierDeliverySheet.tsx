@@ -1,15 +1,16 @@
 import {
   acceptAndActivateOrderBid,
-  activateOrder,
   cancelOrder,
   createOrder,
   listOrderBids,
   OrderBid,
+  PaymentMethod,
   previewDeliveryPrice,
   PreviewDeliveryPriceResponse,
   verifyDropoffOtpAndCompleted,
   verifyPickupOtpAndInTransit,
 } from "@/lib/actions/orders.actions";
+import { useAuthStore } from "@/store/auth-store";
 import { getMyRiderProfile } from "@/lib/actions/riders.actions";
 import { getErrorMessage } from "@/lib/client";
 import { useRealtime } from "@/providers/RealtimeProvider";
@@ -46,8 +47,10 @@ const CourierDeliverySheet = ({
   const isRider = userType === "rider";
   const insets = useSafeAreaInsets();
   const { height: screenHeight } = useWindowDimensions();
+  const { user } = useAuthStore();
   const queryClient = useQueryClient();
-  const { orders, jobBids, trackRiderLocation } = useRealtime();
+  const { orders, jobBids, activeRiderLocation, trackRiderLocation } =
+    useRealtime();
 
   // Rider Profile for matching
   const { data: riderProfile } = useQuery({
@@ -79,17 +82,20 @@ const CourierDeliverySheet = ({
     setActiveOrder,
     clearDelivery,
     addRecentLocation,
-    setShowTrackNotification,
   } = useDeliveryStore();
 
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
+  const [selectedVehicleType, setSelectedVehicleType] = useState<string | null>(
+    "car",
+  );
+  const [selectedPaymentMethod, setSelectedPaymentMethod] =
+    useState<PaymentMethod | null>(null);
   const [activeInput, setActiveInput] = useState<"pickup" | "dropoff">(
     "pickup",
   );
 
   const [orderBids, setOrderBids] = useState<OrderBid[]>([]);
-  const [selectedBidId, setSelectedBidId] = useState<string | null>(null);
   const [deliveryPreview, setDeliveryPreview] =
     useState<PreviewDeliveryPriceResponse | null>(null);
 
@@ -136,24 +142,30 @@ const CourierDeliverySheet = ({
   }, []);
 
   // Customer Logic: Auto-transition to READY
+  const isReceiverInfoComplete =
+    serviceType === "ride" ? true : Boolean(phone && email);
+  const isRequestReady = Boolean(
+    pickup && dropoff && selectedVehicleType && isReceiverInfoComplete,
+  );
+
   useEffect(() => {
-    if (
-      !isRider &&
-      pickup &&
-      dropoff &&
-      phone &&
-      email &&
-      currentStep === "INPUT"
-    ) {
+    if (!isRider && isRequestReady && currentStep === "INPUT") {
       setCurrentStep("READY");
-    } else if (
-      !isRider &&
-      (!pickup || !dropoff || !phone || !email) &&
-      currentStep === "READY"
-    ) {
+    } else if (!isRider && !isRequestReady && currentStep === "READY") {
       setCurrentStep("INPUT");
     }
-  }, [pickup, dropoff, phone, email, currentStep, isRider, setCurrentStep]);
+  }, [currentStep, isRequestReady, isRider, setCurrentStep]);
+
+  useEffect(() => {
+    if (serviceType === "ride") {
+      setSelectedVehicleType((current) =>
+        current && current !== "courier_bike" ? current : "car",
+      );
+    } else {
+      setSelectedVehicleType("courier_bike");
+      setSelectedPaymentMethod(null);
+    }
+  }, [serviceType]);
 
   const resetCustomerForm = useCallback(() => {
     setCurrentStep("INPUT");
@@ -161,10 +173,17 @@ const CourierDeliverySheet = ({
     clearDelivery();
     setPhone("");
     setEmail("");
-    setSelectedBidId(null);
+    setSelectedVehicleType(serviceType === "ride" ? "car" : "courier_bike");
+    setSelectedPaymentMethod(null);
     trackRiderLocation(null);
     setDeliveryPreview(null);
-  }, [trackRiderLocation, clearDelivery, setCurrentStep, setActiveOrder]);
+  }, [
+    serviceType,
+    trackRiderLocation,
+    clearDelivery,
+    setCurrentStep,
+    setActiveOrder,
+  ]);
 
   // Customer/Rider Logic: Sync real-time bids and order status
   useEffect(() => {
@@ -257,7 +276,9 @@ const CourierDeliverySheet = ({
       timeoutId = setTimeout(() => {
         Alert.alert(
           "Search Timeout",
-          "We couldn't find any couriers nearby right now. Please try again.",
+          `We couldn't find any ${
+            serviceType === "ride" ? "riders" : "couriers"
+          } nearby right now. Please try again.`,
           [{ text: "OK", onPress: resetCustomerForm }],
         );
       }, 60000);
@@ -266,9 +287,14 @@ const CourierDeliverySheet = ({
     return () => {
       if (timeoutId) clearTimeout(timeoutId);
     };
-  }, [currentStep, orderBids.length, resetCustomerForm]);
+  }, [currentStep, orderBids.length, resetCustomerForm, serviceType]);
 
   const startSearching = async () => {
+    if (!selectedPaymentMethod) {
+      Alert.alert("Payment method required", "Choose how you want to pay first.");
+      return;
+    }
+
     try {
       setIsLoading(true);
       const response = await createOrder({
@@ -282,7 +308,16 @@ const CourierDeliverySheet = ({
           lat: dropoffCoords?.lat || 6.455,
           lng: dropoffCoords?.lng || 3.3941,
         },
-        receiver: { recipient_phone: phone, recipient_email: email },
+        receiver: {
+          recipient_phone:
+            serviceType === "ride"
+              ? user?.phone_number || "00000000000"
+              : phone,
+          recipient_email:
+            serviceType === "ride"
+              ? user?.email || "ride@abk.local"
+              : email,
+        },
       });
       if (response) {
         setActiveOrder(response);
@@ -298,9 +333,38 @@ const CourierDeliverySheet = ({
     }
   };
 
-  const handleAcceptBid = (bidId: string) => {
-    setSelectedBidId(bidId);
-    setCurrentStep("PAYMENT");
+  const handleAcceptBid = async (bidId: string) => {
+    if (!activeOrder || !selectedPaymentMethod) {
+      Alert.alert(
+        "Missing payment method",
+        "Choose a payment method before accepting a bid.",
+      );
+      setCurrentStep("PAYMENT");
+      return;
+    }
+
+    try {
+      setIsLoading(true);
+      const response = await acceptAndActivateOrderBid(activeOrder.id, bidId, {
+        payment_method: selectedPaymentMethod,
+      });
+
+      if (selectedPaymentMethod === "paystack" && response.paystack_authorization_url) {
+        await WebBrowser.openBrowserAsync(response.paystack_authorization_url);
+      }
+
+      setActiveOrder(response);
+      setCurrentStep("FOUND");
+      setOrderBids((prev) => prev.filter((bid) => bid.id === bidId));
+      trackRiderLocation(response.id);
+      queryClient.invalidateQueries({ queryKey: ["order"] });
+      queryClient.invalidateQueries({ queryKey: ["orders"] });
+      queryClient.invalidateQueries({ queryKey: ["riderProfile"] });
+    } catch (error) {
+      Alert.alert("Bid selection error", getErrorMessage(error));
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const handleCancelOrder = async () => {
@@ -322,48 +386,8 @@ const CourierDeliverySheet = ({
     }
   };
 
-  const handleActivateOrder = async (
-    method: "cash_on_delivery" | "paystack",
-  ) => {
-    if (!activeOrder) return;
-    try {
-      setIsLoading(true);
-
-      let response;
-      if (selectedBidId) {
-        // Use the new combined endpoint
-        console.log("Using combined Accept and Activate endpoint");
-        response = await acceptAndActivateOrderBid(
-          activeOrder.id,
-          selectedBidId,
-          {
-            payment_method: method,
-          },
-        );
-      } else {
-        response = await activateOrder(activeOrder.id, {
-          payment_method: method,
-        });
-      }
-
-      if (response) {
-        if (method === "paystack" && response.paystack_authorization_url) {
-          await WebBrowser.openBrowserAsync(
-            response.paystack_authorization_url,
-          );
-        }
-
-        queryClient.invalidateQueries({ queryKey: ["order"] });
-        queryClient.invalidateQueries({ queryKey: ["orders"] });
-        queryClient.invalidateQueries({ queryKey: ["riderProfile"] });
-        resetCustomerForm();
-        setShowTrackNotification(true);
-      }
-    } catch (error) {
-      Alert.alert("Payment Error", getErrorMessage(error));
-    } finally {
-      setIsLoading(false);
-    }
+  const handleActivateOrder = async (method: PaymentMethod) => {
+    setSelectedPaymentMethod(method);
   };
 
   // Rider Actions
@@ -492,28 +516,28 @@ const CourierDeliverySheet = ({
                 email={email}
                 setEmail={setEmail}
                 orderBids={orderBids}
-                currentOrder={activeOrder}
-                deliveryPreview={deliveryPreview}
-                isLoading={isLoading}
-                isKeyboardVisible={isKeyboardVisible}
-                onExpand={(field) => {
-                  setActiveInput(field);
-                  setIsExpanded(true);
-                }}
-                onStartSearching={startSearching}
-                onCancelOrder={handleCancelOrder}
-                onAcceptBid={handleAcceptBid}
-                onActivateOrder={handleActivateOrder}
-                onContinueToPayment={() => setCurrentStep("PAYMENT")}
-                onGoBackFromPayment={() => {
-                  if (selectedBidId) {
-                    setSelectedBidId(null);
-                    setCurrentStep("SEARCHING");
-                  } else {
-                    setCurrentStep("FOUND");
-                  }
-                }}
-              />
+              currentOrder={activeOrder}
+              deliveryPreview={deliveryPreview}
+              isLoading={isLoading}
+              isKeyboardVisible={isKeyboardVisible}
+              activeRiderLocation={activeRiderLocation}
+              selectedVehicleType={selectedVehicleType}
+              setSelectedVehicleType={setSelectedVehicleType}
+              selectedPaymentMethod={selectedPaymentMethod}
+              setSelectedPaymentMethod={setSelectedPaymentMethod}
+              onExpand={(field) => {
+                setActiveInput(field);
+                setIsExpanded(true);
+              }}
+              onStartSearching={startSearching}
+              onCancelOrder={handleCancelOrder}
+              onAcceptBid={handleAcceptBid}
+              onActivateOrder={handleActivateOrder}
+              onContinueToPayment={() => setCurrentStep("PAYMENT")}
+              onGoBackFromPayment={() => {
+                setCurrentStep("READY");
+              }}
+            />
             </ScrollView>
           )}
         </Animated.View>

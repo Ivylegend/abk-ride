@@ -1,8 +1,8 @@
 import AppMap from "@/components/AppMap";
 import CourierDeliverySheet from "@/components/CourierDeliverySheet";
-import CustomerBidNotificationList from "@/components/delivery/CustomerBidNotificationList";
 import RiderNotificationList from "@/components/delivery/RiderNotificationList";
 import TrackOrderNotification from "@/components/delivery/TrackOrderNotification";
+import { useRealtime } from "@/providers/RealtimeProvider";
 import { useDeliveryStore } from "@/store/use-delivery-store";
 import { Ionicons } from "@expo/vector-icons";
 import { DrawerNavigationProp } from "@react-navigation/drawer";
@@ -20,11 +20,13 @@ export default function HomeScreen() {
     null,
   );
   const {
+    activeOrder,
     pickup,
     dropoff,
     pickupCoords,
     dropoffCoords,
   } = useDeliveryStore();
+  const { activeRiderLocation } = useRealtime();
 
   useEffect(() => {
     (async () => {
@@ -115,9 +117,40 @@ export default function HomeScreen() {
                     },
                   ]
                 : []),
+              ...(activeRiderLocation?.current_lat &&
+              activeRiderLocation?.current_lng
+                ? [
+                    {
+                      id: "rider",
+                      coordinate: {
+                        latitude: activeRiderLocation.current_lat,
+                        longitude: activeRiderLocation.current_lng,
+                      },
+                      title: "Rider",
+                      description: "Live rider location",
+                      pinColor: "#F59E0B",
+                    },
+                  ]
+                : []),
             ]}
             routeCoordinates={
-              pickupCoords && dropoffCoords
+              activeRiderLocation?.current_lat &&
+              activeRiderLocation?.current_lng &&
+              pickupCoords &&
+              dropoffCoords &&
+              activeOrder?.status &&
+              ["picked_up", "in_transit"].includes(activeOrder.status)
+                ? [
+                    {
+                      latitude: activeRiderLocation.current_lat,
+                      longitude: activeRiderLocation.current_lng,
+                    },
+                    {
+                      latitude: dropoffCoords.lat,
+                      longitude: dropoffCoords.lng,
+                    },
+                  ]
+                : pickupCoords && dropoffCoords
                 ? [
                     {
                       latitude: pickupCoords.lat,
@@ -171,7 +204,6 @@ export default function HomeScreen() {
       </View>
 
       <RiderNotificationList />
-      <CustomerBidNotificationList />
 
       {/* Expandable Bottom Sheet */}
       <CourierDeliverySheet isMapInteracting={isMapInteracting} />
