@@ -1,17 +1,17 @@
 import Sidebar from "@/components/ui/sidebar";
 import { Drawer } from "expo-router/drawer";
-import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 export default function DrawerLayout() {
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
+    <>
       <Drawer
         drawerContent={(props) => <Sidebar {...props} />}
         screenOptions={{
           headerShown: false,
-          drawerStyle: {
-            width: "80%",
-          },
+          drawerType: "front",
+          overlayColor: "rgba(11,18,16,0.45)",
+          drawerStyle: { width: "82%", maxWidth: 360, backgroundColor: "#FFFFFF" },
+          swipeEdgeWidth: 24,
         }}
       >
         <Drawer.Screen
@@ -24,8 +24,8 @@ export default function DrawerLayout() {
         <Drawer.Screen
           name="history"
           options={{
-            drawerLabel: "Ride History",
-            title: "Ride History",
+            drawerLabel: "Activity",
+            title: "Activity",
           }}
         />
         <Drawer.Screen
@@ -55,6 +55,6 @@ export default function DrawerLayout() {
           }}
         />
       </Drawer>
-    </GestureHandlerRootView>
+    </>
   );
 }

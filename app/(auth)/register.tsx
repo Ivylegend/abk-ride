@@ -1,13 +1,13 @@
+import AuthScaffold from "@/components/auth/auth-scaffold";
 import Button from "@/components/ui/button";
-import Container from "@/components/ui/container";
 import Input from "@/components/ui/input";
 import Select from "@/components/ui/select";
 import { register } from "@/lib/actions/auth.actions";
 import { getErrorMessage } from "@/lib/client";
-import { Ionicons } from "@expo/vector-icons";
+import { useUserType } from "@/store/use-user-type";
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
-import { Alert, Text, TouchableOpacity, View } from "react-native";
+import { Alert, Pressable, Text, View } from "react-native";
 
 const NIGERIAN_STATES = [
   { label: "Abia", value: "Abia" },
@@ -49,177 +49,108 @@ const NIGERIAN_STATES = [
   { label: "FCT - Abuja", value: "FCT" },
 ];
 
+const strength = (p: string) =>
+  [p.length >= 8, /[A-Z]/.test(p), /[0-9]/.test(p), /[^A-Za-z0-9]/.test(p)].filter(Boolean).length;
+
 export default function RegisterScreen() {
   const router = useRouter();
-
-  const handleBack = () => {
-    if (router.canGoBack()) {
-      router.back();
-    } else {
-      router.replace("/splash");
-    }
-  };
-
-  const [firstName, setFirstName] = useState("");
-  const [lastName, setLastName] = useState("");
-  const [phone, setPhone] = useState("");
-  const [email, setEmail] = useState("");
-  const [state, setState] = useState("");
-  const [password, setPassword] = useState("");
-
-  const [errors, setErrors] = useState<{ [key: string]: string }>({});
+  const intendedRole = useUserType((s) => s.intendedRole);
+  const [form, setForm] = useState({
+    first_name: "",
+    last_name: "",
+    email: "",
+    phone_number: "",
+    state: "",
+    password: "",
+  });
+  const [errors, setErrors] = useState<Record<string, string>>({});
   const [isLoading, setIsLoading] = useState(false);
 
-  const validate = () => {
-    const newErrors: { [key: string]: string } = {};
-    if (!firstName.trim()) newErrors.firstName = "First Name is required";
-    if (!lastName.trim()) newErrors.lastName = "Last Name is required";
-    if (!phone.trim()) newErrors.phone = "Phone Number is required";
-    if (!email.trim()) newErrors.email = "Email Address is required";
-    else if (!/^\S+@\S+\.\S+$/.test(email))
-      newErrors.email = "Please enter a valid email address";
-    if (!state) newErrors.state = "State is required";
+  const set = (k: keyof typeof form) => (v: string) => {
+    setForm((f) => ({ ...f, [k]: v }));
+    if (errors[k]) setErrors((e) => ({ ...e, [k]: "" }));
+  };
 
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
+  const validate = () => {
+    const e: Record<string, string> = {};
+    if (!form.first_name.trim()) e.first_name = "Required";
+    if (!form.last_name.trim()) e.last_name = "Required";
+    if (!/^\S+@\S+\.\S+$/.test(form.email.trim())) e.email = "Enter a valid email address";
+    const digits = form.phone_number.replace(/\D/g, "");
+    if (!/^(0\d{10}|234\d{10})$/.test(digits)) e.phone_number = "Enter a valid Nigerian number, e.g. 0803 123 4567";
+    if (!form.state) e.state = "Select your state";
+    if (form.password.length < 8) e.password = "Use at least 8 characters";
+    setErrors(e);
+    return Object.keys(e).length === 0;
   };
 
   const onSubmit = async () => {
     if (!validate()) return;
-
     try {
       setIsLoading(true);
+      const email = form.email.trim().toLowerCase();
       await register({
-        first_name: firstName,
-        last_name: lastName,
-        phone_number: phone,
+        first_name: form.first_name.trim(),
+        last_name: form.last_name.trim(),
         email,
-        state,
-        password,
+        phone_number: form.phone_number.replace(/\s/g, ""),
+        state: form.state,
+        password: form.password,
       });
-
-      router.push({
-        pathname: "/(auth)/verify",
-        params: { flow: "register", email },
-      });
+      router.push({ pathname: "/(auth)/verify", params: { flow: "register", email } });
     } catch (error) {
-      const errorMessage = getErrorMessage(error);
-      Alert.alert("Registration Failed", errorMessage);
+      Alert.alert("Couldn't create account", getErrorMessage(error));
     } finally {
       setIsLoading(false);
     }
   };
 
+  const score = strength(form.password);
+
   return (
-    <Container contentContainerClassName="py-4">
-      <TouchableOpacity onPress={handleBack} className="mb-6">
-        <Ionicons name="chevron-back" size={24} color="black" />
-      </TouchableOpacity>
-
-      <Text
-        className="mb-8 text-xl font-heading-bold text-gray-900"
-        style={{ fontFamily: "NunitoSans_700Bold", fontSize: 20 }}
-      >
-        Create Account
+    <AuthScaffold
+      eyebrow={intendedRole === "rider" ? "Step 1 · Your account" : "Get started"}
+      title={intendedRole === "rider" ? "Create your rider account" : "Create your account"}
+      subtitle={
+        intendedRole === "rider"
+          ? "First your personal account. Next you'll add your vehicle and bank details."
+          : "Book rides and send packages around campus in minutes."
+      }
+      footer={
+        <View>
+          <Button title="Create account" onPress={onSubmit} isLoading={isLoading} />
+          <View className="mt-4 flex-row justify-center">
+            <Text className="font-body text-sm text-muted">Already have an account? </Text>
+            <Pressable onPress={() => router.replace("/(auth)/login")} hitSlop={8}>
+              <Text className="font-body-bold text-sm text-brand">Sign in</Text>
+            </Pressable>
+          </View>
+        </View>
+      }
+    >
+      <View className="flex-row">
+        <View className="mr-3 flex-1">
+          <Input label="First name" placeholder="Ada" value={form.first_name} onChangeText={set("first_name")} error={errors.first_name} autoComplete="given-name" textContentType="givenName" />
+        </View>
+        <View className="flex-1">
+          <Input label="Last name" placeholder="Okafor" value={form.last_name} onChangeText={set("last_name")} error={errors.last_name} autoComplete="family-name" textContentType="familyName" />
+        </View>
+      </View>
+      <Input label="Email" icon="mail-outline" placeholder="you@school.edu.ng" value={form.email} onChangeText={set("email")} error={errors.email} keyboardType="email-address" autoCapitalize="none" autoComplete="email" textContentType="emailAddress" />
+      <Input label="Phone number" icon="call-outline" placeholder="0803 123 4567" value={form.phone_number} onChangeText={set("phone_number")} error={errors.phone_number} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" />
+      <Select label="State" placeholder="Select your state" icon="map-outline" value={form.state} options={NIGERIAN_STATES} onSelect={set("state")} error={errors.state} searchable />
+      <Input label="Password" icon="lock-closed-outline" placeholder="At least 8 characters" value={form.password} onChangeText={set("password")} error={errors.password} isPassword autoComplete="new-password" textContentType="newPassword" />
+      {form.password.length > 0 && (
+        <View className="-mt-2 mb-2 flex-row items-center">
+          {[0, 1, 2, 3].map((i) => (
+            <View key={i} className={`mr-1 h-1 flex-1 rounded-full ${i < score ? (score >= 3 ? "bg-brand" : "bg-amber") : "bg-line"}`} />
+          ))}
+          <Text className="ml-2 font-body text-xs text-muted">{["Weak", "Weak", "Fair", "Good", "Strong"][score]}</Text>
+        </View>
+      )}
+      <Text className="mt-3 font-body text-xs leading-5 text-muted">
+        By creating an account you agree to ABK Ride’s Terms of Service and Privacy Policy.
       </Text>
-
-      <View>
-        <Input
-          label="First Name"
-          placeholder="Enter your first name"
-          value={firstName}
-          onChangeText={(val) => {
-            setFirstName(val);
-            if (errors.firstName)
-              setErrors((prev) => ({ ...prev, firstName: "" }));
-          }}
-          error={errors.firstName}
-        />
-        <Input
-          label="Last Name"
-          placeholder="Enter your last name"
-          value={lastName}
-          onChangeText={(val) => {
-            setLastName(val);
-            if (errors.lastName)
-              setErrors((prev) => ({ ...prev, lastName: "" }));
-          }}
-          error={errors.lastName}
-        />
-        <Input
-          label="Phone Number"
-          placeholder="Enter your phone number"
-          keyboardType="phone-pad"
-          value={phone}
-          onChangeText={(val) => {
-            setPhone(val);
-            if (errors.phone) setErrors((prev) => ({ ...prev, phone: "" }));
-          }}
-          error={errors.phone}
-        />
-        <Input
-          label="Email Address"
-          placeholder="Enter your email address"
-          keyboardType="email-address"
-          autoCapitalize="none"
-          value={email}
-          onChangeText={(val) => {
-            setEmail(val);
-            if (errors.email) setErrors((prev) => ({ ...prev, email: "" }));
-          }}
-          error={errors.email}
-        />
-        <Select
-          label="State"
-          placeholder="Select your State"
-          value={state}
-          options={NIGERIAN_STATES}
-          onSelect={(val) => {
-            setState(val);
-            if (errors.state) setErrors((prev) => ({ ...prev, state: "" }));
-          }}
-          error={errors.state}
-        />
-        <Input
-          label="Password"
-          placeholder="Enter your password"
-          autoCapitalize="none"
-          value={password}
-          onChangeText={(val) => {
-            setPassword(val);
-            if (errors.password)
-              setErrors((prev) => ({ ...prev, password: "" }));
-          }}
-          error={errors.password}
-          isPassword
-        />
-      </View>
-
-      <View className="mt-8">
-        <Button
-          title="Continue"
-          isLoading={isLoading}
-          onPress={onSubmit}
-          textStyle={{ fontSize: 16, fontFamily: "NunitoSans_700Bold" }}
-        />
-      </View>
-
-      <View className="flex-row items-center justify-center mt-6">
-        <Text
-          className="text-gray-500"
-          style={{ fontFamily: "Manrope_400Regular", fontSize: 14 }}
-        >
-          Already have an account?{" "}
-        </Text>
-        <TouchableOpacity onPress={() => router.push("/(auth)/login")}>
-          <Text
-            className="text-primary"
-            style={{ fontFamily: "Manrope_700Bold", fontSize: 14 }}
-          >
-            Login
-          </Text>
-        </TouchableOpacity>
-      </View>
-    </Container>
+    </AuthScaffold>
   );
 }

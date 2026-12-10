@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <g transform="translate(512 512) scale(0.84) translate(-512 -522)">
+    <path d="M296 790 L512 254 L728 790" fill="none" stroke="#4ADE80" stroke-width="150"
+          stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- map pin as the crossbar: circle head + point, with a cut-out ring -->
+    <g transform="translate(0 -34) translate(512 640) scale(1.08) translate(-512 -640)">
+    <path d="M512 760 C470 700 432 668 432 612 A80 80 0 1 1 592 612 C592 668 554 700 512 760 Z" fill="#000000" transform="translate(512 640) scale(1.25) translate(-512 -640)"/>
+    <path d="M512 760 C470 700 432 668 432 612 A80 80 0 1 1 592 612 C592 668 554 700 512 760 Z" fill="#C8F169"/>
+    <circle cx="512" cy="610" r="30" fill="#000000"/>
+    </g>
+  </g></svg>

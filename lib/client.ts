@@ -10,7 +10,21 @@ import axios, {
   isAxiosError,
 } from "axios";
 
-const API_BASE_URL = "https://api.prumpt.ng";
+export const API_BASE_URL =
+  process.env.EXPO_PUBLIC_API_URL?.replace(/\/$/, "") || "https://api.prumpt.ng";
+
+/** Build an authenticated SSE URL. */
+export const sseUrl = (path: string, params: Record<string, string>) => {
+  const qs = Object.entries(params)
+    .map(([k, v]) => `${k}=${encodeURIComponent(v)}`)
+    .join("&");
+  return `${API_BASE_URL}${path}?${qs}`;
+};
+
+/** True when the server says the route does not exist (backend not ready). */
+export const isNotImplemented = (error: unknown) =>
+  isAxiosError(error) &&
+  (error.response?.status === 404 || error.response?.status === 405 || error.response?.status === 501);
 
 export const apiClient: AxiosInstance = axios.create({
   baseURL: API_BASE_URL,

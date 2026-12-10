@@ -1,6 +1,8 @@
+import { palette } from "@/constants/theme";
 import { Ionicons } from "@expo/vector-icons";
-import React, { useState } from "react";
-import { Modal, ScrollView, Text, TouchableOpacity, View } from "react-native";
+import React, { useMemo, useState } from "react";
+import { FlatList, Pressable, Text, TextInput, View } from "react-native";
+import SheetModal from "./sheet-modal";
 
 export interface SelectOption {
   label: string;
@@ -14,6 +16,8 @@ interface SelectProps {
   value?: string;
   options: SelectOption[];
   onSelect: (value: string) => void;
+  searchable?: boolean;
+  icon?: keyof typeof Ionicons.glyphMap;
 }
 
 const Select = ({
@@ -23,98 +27,118 @@ const Select = ({
   value,
   options,
   onSelect,
+  searchable = options.length > 12,
+  icon,
 }: SelectProps) => {
-  const [modalVisible, setModalVisible] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const selected = options.find((o) => o.value === value);
 
-  const selectedOption = options.find((opt) => opt.value === value);
+  const filtered = useMemo(
+    () =>
+      query
+        ? options.filter((o) =>
+            o.label.toLowerCase().includes(query.toLowerCase()),
+          )
+        : options,
+    [options, query],
+  );
 
   return (
     <View className="mb-4 w-full">
       {label && (
-        <Text
-          className="mb-2 text-sm font-heading-semibold text-black"
-          style={{ fontFamily: "NunitoSans_700Bold", fontSize: 14 }}
-        >
+        <Text className="mb-2 font-body-semibold text-[13px] text-muted">
           {label}
         </Text>
       )}
-      <TouchableOpacity
-        onPress={() => setModalVisible(true)}
-        className={`w-full flex-row rounded-xl border-[1px] bg-white px-4 h-12 items-center justify-between ${
-          error ? "border-primary" : "border-gray-200"
-        }`}
+      <Pressable
+        onPress={() => setOpen(true)}
+        accessibilityRole="button"
+        style={{
+          borderColor: error ? palette.danger : palette.line,
+          borderWidth: error ? 1.5 : 1,
+        }}
+        className="h-[56px] flex-row items-center rounded-[16px] bg-surface px-4"
       >
+        {icon && (
+          <Ionicons
+            name={icon}
+            size={19}
+            color={palette.subtle}
+            style={{ marginRight: 10 }}
+          />
+        )}
         <Text
-          className={`text-base font-body ${
-            selectedOption ? "text-gray-900" : "text-[#9CA3AF]"
+          numberOfLines={1}
+          className={`flex-1 font-body-medium text-base ${
+            selected ? "text-ink" : "text-subtle"
           }`}
-          style={{ fontFamily: "NunitoSans_400Medium", fontSize: 16 }}
         >
-          {selectedOption
-            ? selectedOption.label
-            : placeholder || "Select an option..."}
+          {selected ? selected.label : placeholder || "Select an option"}
         </Text>
-        <Ionicons name="chevron-down" size={20} color="#6B7280" />
-      </TouchableOpacity>
-      {error && <Text className="mt-1 text-xs text-primary">{error}</Text>}
+        <Ionicons name="chevron-down" size={18} color={palette.muted} />
+      </Pressable>
+      {error && (
+        <Text className="mt-1.5 font-body-medium text-xs text-danger">
+          {error}
+        </Text>
+      )}
 
-      <Modal
-        visible={modalVisible}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setModalVisible(false)}
+      <SheetModal
+        visible={open}
+        onClose={() => {
+          setOpen(false);
+          setQuery("");
+        }}
+        title={label || "Select"}
+        maxHeightRatio={0.78}
       >
-        <View className="flex-1 bg-black/50 justify-end">
-          <View className="bg-white rounded-t-3xl max-h-[70%]">
-            <View className="flex-row items-center justify-between p-4 border-b border-gray-100">
-              <Text
-                className="text-lg font-heading-bold"
-                style={{ fontFamily: "NunitoSans_700Bold" }}
-              >
-                {label || "Select Option"}
-              </Text>
-              <TouchableOpacity
-                onPress={() => setModalVisible(false)}
-                className="p-2"
-              >
-                <Ionicons name="close" size={24} color="#000" />
-              </TouchableOpacity>
-            </View>
-            <ScrollView className="p-4" keyboardShouldPersistTaps="handled">
-              {options.map((option) => (
-                <TouchableOpacity
-                  key={option.value}
-                  className={`py-4 border-b border-gray-100 flex-row items-center justify-between`}
-                  onPress={() => {
-                    onSelect(option.value);
-                    setModalVisible(false);
-                  }}
-                >
-                  <Text
-                    className={`text-base ${
-                      value === option.value
-                        ? "text-primary font-heading-bold"
-                        : "text-gray-900 font-body"
-                    }`}
-                    style={{
-                      fontFamily:
-                        value === option.value
-                          ? "NunitoSans_700Bold"
-                          : "NunitoSans_400Medium",
-                    }}
-                  >
-                    {option.label}
-                  </Text>
-                  {value === option.value && (
-                    <Ionicons name="checkmark" size={20} color="#3DC75A" />
-                  )}
-                </TouchableOpacity>
-              ))}
-              <View className="h-10" />
-            </ScrollView>
+        {searchable && (
+          <View className="mb-3 h-12 flex-row items-center rounded-[14px] bg-canvas px-4">
+            <Ionicons name="search" size={18} color={palette.subtle} />
+            <TextInput
+              value={query}
+              onChangeText={setQuery}
+              placeholder="Search"
+              placeholderTextColor={palette.subtle}
+              className="ml-2 flex-1 font-body-medium text-base text-ink"
+              autoCorrect={false}
+            />
           </View>
-        </View>
-      </Modal>
+        )}
+        <FlatList
+          data={filtered}
+          keyExtractor={(item) => item.value}
+          keyboardShouldPersistTaps="handled"
+          style={{ flexGrow: 0 }}
+          renderItem={({ item }) => {
+            const isActive = item.value === value;
+            return (
+              <Pressable
+                onPress={() => {
+                  onSelect(item.value);
+                  setOpen(false);
+                  setQuery("");
+                }}
+                className="flex-row items-center justify-between border-b border-line py-4"
+              >
+                <Text
+                  className={`text-base ${
+                    isActive
+                      ? "font-body-bold text-ink"
+                      : "font-body-medium text-ink-3"
+                  }`}
+                >
+                  {item.label}
+                </Text>
+                {isActive && (
+                  <Ionicons name="checkmark-circle" size={20} color={palette.brand} />
+                )}
+              </Pressable>
+            );
+          }}
+        />
+      </SheetModal>
     </View>
   );
 };

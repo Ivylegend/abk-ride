@@ -15,31 +15,42 @@ import {
   NunitoSans_800ExtraBold,
   NunitoSans_900Black,
 } from "@expo-google-fonts/nunito-sans";
-import {
-  DarkTheme,
-  DefaultTheme,
-  ThemeProvider,
-} from "@react-navigation/native";
 import { useFonts } from "expo-font";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import "react-native-reanimated";
 import "./globals.css";
+// Registers the rider background-location task at startup (must be global).
+import "@/lib/background-location";
 
-import { useColorScheme } from "@/hooks/use-color-scheme";
+import { palette } from "@/constants/theme";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { SafeAreaProvider } from "react-native-safe-area-context";
 import { QueryProvider } from "@/providers/QueryProvider";
 import { RealtimeProvider } from "@/providers/RealtimeProvider";
 
 import { useAuthStore } from "@/store/auth-store";
-import { Stack, useRouter, useSegments } from "expo-router";
+import { useUserType } from "@/store/use-user-type";
+import { DefaultTheme, Stack, ThemeProvider, useRouter, useSegments } from "expo-router";
+
+const navTheme = {
+  ...DefaultTheme,
+  colors: {
+    ...DefaultTheme.colors,
+    primary: palette.brand,
+    background: palette.canvas,
+    card: palette.surface,
+    text: palette.ink,
+    border: palette.line,
+  },
+};
 
 // Prevent the splash screen from auto-hiding before asset loading is complete.
 SplashScreen.preventAutoHideAsync();
 
 function RootLayoutNav() {
-  const colorScheme = useColorScheme();
-  const { isAuthenticated, isLoading, initializeAuth } = useAuthStore();
+  const { isAuthenticated, isLoading, initializeAuth, user } = useAuthStore();
   const segments = useSegments();
   const router = useRouter();
 
@@ -49,27 +60,42 @@ function RootLayoutNav() {
 
   useEffect(() => {
     if (isLoading) return;
-
-    const inAuthGroup = segments[0] === "(auth)" || segments[0] === "splash";
+    const first = segments[0] as string | undefined;
+    const inAuthGroup = first === "(auth)" || first === "splash";
 
     if (!isAuthenticated && !inAuthGroup) {
-      // Redirect to splash/auth if attempting to access protected screens while unauthenticated
       router.replace("/splash");
     } else if (isAuthenticated && inAuthGroup) {
-      // Redirect to main app if attempting to access auth screens while authenticated
-      router.replace("/(drawer)");
+      const { intendedRole } = useUserType.getState();
+      const isRider = user?.role === "rider" || (user as any)?.is_rider;
+      // Someone who picked "Drive & earn" goes straight into rider onboarding.
+      router.replace(intendedRole === "rider" && !isRider ? "/rider/onboarding" : "/(drawer)");
     }
-  }, [isAuthenticated, isLoading, segments, router]);
+  }, [isAuthenticated, isLoading, segments, router, user]);
 
   return (
-    <ThemeProvider value={colorScheme === "dark" ? DarkTheme : DefaultTheme}>
-      <QueryProvider>
-        <RealtimeProvider>
-          <Stack screenOptions={{ headerShown: false }} />
-          <StatusBar style="auto" />
-        </RealtimeProvider>
-      </QueryProvider>
-    </ThemeProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <SafeAreaProvider>
+        <ThemeProvider value={navTheme}>
+          <QueryProvider>
+            <RealtimeProvider>
+              <Stack
+                screenOptions={{
+                  headerShown: false,
+                  contentStyle: { backgroundColor: palette.canvas },
+                  animation: "slide_from_right",
+                }}
+              >
+                <Stack.Screen name="splash/index" options={{ animation: "fade" }} />
+                <Stack.Screen name="(drawer)" options={{ animation: "fade" }} />
+                <Stack.Screen name="chat/[orderId]" options={{ animation: "slide_from_bottom" }} />
+              </Stack>
+              <StatusBar style="dark" />
+            </RealtimeProvider>
+          </QueryProvider>
+        </ThemeProvider>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
   );
 }
 

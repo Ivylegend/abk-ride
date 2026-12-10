@@ -1,231 +1,142 @@
-import { getMyRiderProfile } from "@/lib/actions/riders.actions";
+import { Avatar, Stars } from "@/components/ui/primitives";
+import { VehicleSide } from "@/components/vehicles/vehicle-art";
+import { palette } from "@/constants/theme";
+import { getMyRiderProfile, isRiderProfileComplete } from "@/lib/actions/riders.actions";
+import { fullName } from "@/lib/order-helpers";
 import { useAuthStore } from "@/store/auth-store";
 import { useUserType } from "@/store/use-user-type";
-import {
-  FontAwesome5,
-  Ionicons,
-  MaterialCommunityIcons,
-} from "@expo/vector-icons";
-import { DrawerContentComponentProps } from "@react-navigation/drawer";
-import { Image } from "expo-image";
-import { useRouter } from "expo-router";
+import { Ionicons } from "@expo/vector-icons";
+import { useQuery } from "@tanstack/react-query";
+import * as Haptics from "expo-haptics";
+import { usePathname, useRouter } from "expo-router";
+import type { DrawerContentComponentProps } from "expo-router/drawer";
 import React, { useState } from "react";
-import { ScrollView, Text, TouchableOpacity, View } from "react-native";
-import Button from "./button";
+import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+type Item = { icon: keyof typeof Ionicons.glyphMap; label: string; route: string };
+
+const CUSTOMER_ITEMS: Item[] = [
+  { icon: "map-outline", label: "Home", route: "/" },
+  { icon: "time-outline", label: "Activity", route: "/history" },
+  { icon: "help-buoy-outline", label: "Help & report", route: "/report" },
+  { icon: "settings-outline", label: "Settings", route: "/settings" },
+];
+const RIDER_ITEMS: Item[] = [
+  { icon: "speedometer-outline", label: "Drive", route: "/" },
+  { icon: "receipt-outline", label: "Trips & earnings", route: "/history" },
+  { icon: "car-outline", label: "Vehicle & documents", route: "/rider/onboarding/vehicle-info" },
+  { icon: "help-buoy-outline", label: "Help & report", route: "/report" },
+  { icon: "settings-outline", label: "Settings", route: "/settings" },
+];
 
 const Sidebar = (props: DrawerContentComponentProps) => {
-  const { user } = useAuthStore();
-  const { userType, toggleUserType } = useUserType();
+  const insets = useSafeAreaInsets();
   const router = useRouter();
-  const [isLoading, setIsLoading] = useState(false);
-
-  // For now, prioritize local toggle state for testing
+  const pathname = usePathname();
+  const { user } = useAuthStore();
+  const { userType, setUserType } = useUserType();
   const isRider = userType === "rider";
+  const [switching, setSwitching] = useState(false);
 
-  const menuItems = isRider
-    ? [
-        {
-          icon: "package-variant-closed",
-          label: "Orders",
-          type: "material",
-          route: "/",
-        },
-        {
-          icon: "calendar-month-outline",
-          label: "Order History",
-          type: "material",
-          route: "/history",
-        },
-        {
-          icon: "chat-question-outline",
-          label: "Report an Issue",
-          type: "material",
-          route: "/report",
-        },
-        {
-          icon: "settings-outline",
-          label: "Settings",
-          type: "ionicon",
-          route: "/settings",
-        },
-      ]
-    : [
-        {
-          icon: "motorcycle",
-          label: "Couriers",
-          type: "font-awesome",
-          route: "/",
-        },
-        {
-          icon: "calendar-outline",
-          label: "Ride History",
-          type: "ionicon",
-          route: "/history",
-        },
-        {
-          icon: "chat-question-outline",
-          label: "Report an Issue",
-          type: "material",
-          route: "/report",
-        },
-        {
-          icon: "settings-outline",
-          label: "Settings",
-          type: "ionicon",
-          route: "/settings",
-        },
-      ];
+  const { data: profile, error: profileError } = useQuery({
+    queryKey: ["riderProfile"],
+    queryFn: getMyRiderProfile,
+    retry: false,
+    staleTime: 60_000,
+  });
+  const hasRiderProfile = !!profile && !profileError;
 
-  const renderIcon = (item: any) => {
-    const color = "#111";
-    const size = 24;
-    if (item.type === "material")
-      return (
-        <MaterialCommunityIcons name={item.icon} size={size} color={color} />
-      );
-    if (item.type === "ionicon")
-      return <Ionicons name={item.icon} size={size} color={color} />;
-    if (item.type === "font-awesome")
-      return <FontAwesome5 name={item.icon} size={20} color={color} />;
-    return null;
+  const go = (route: string) => {
+    props.navigation.closeDrawer();
+    if (route === "/") router.navigate("/(drawer)");
+    else router.push(route as any);
   };
 
+  const switchMode = async () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+    if (isRider) {
+      setUserType("customer");
+      props.navigation.closeDrawer();
+      return;
+    }
+    setSwitching(true);
+    try {
+      const p = hasRiderProfile ? profile : await getMyRiderProfile().catch(() => null);
+      props.navigation.closeDrawer();
+      if (!p) router.push("/rider/onboarding");
+      else if (!isRiderProfileComplete(p))
+        router.push(p.nin && p.account_number ? "/rider/onboarding/vehicle-info" : "/rider/onboarding/personal-info");
+      else setUserType("rider");
+    } finally {
+      setSwitching(false);
+    }
+  };
+
+  const items = isRider ? RIDER_ITEMS : CUSTOMER_ITEMS;
+  const name = fullName(user, "ABK user");
+
   return (
-    <View className="flex-1 bg-white pt-14">
-      {/* Profile Section */}
-      <TouchableOpacity className="px-6 py-4 flex-row items-center">
-        <View className="h-16 w-16 rounded-full bg-gray-200 items-center justify-center overflow-hidden mr-4">
-          {user?.image?.url ? (
-            <Image
-              source={user.image.url}
-              className="w-full h-full"
-              contentFit="cover"
-              style={{ width: 64, height: 64 }}
-            />
+    <View style={{ paddingTop: insets.top + 12, paddingBottom: Math.max(insets.bottom, 16) }} className="flex-1 bg-surface">
+      {/* Profile */}
+      <Pressable onPress={() => go("/settings/personal-info")} className="mx-4 flex-row items-center rounded-[22px] bg-canvas p-3.5">
+        <Avatar uri={user?.image?.url} name={name} size={54} />
+        <View className="ml-3 flex-1">
+          <Text className="font-heading-extrabold text-[17px] text-ink" numberOfLines={1}>{name}</Text>
+          {isRider && hasRiderProfile ? (
+            <View className="mt-1">
+              <Stars value={profile!.avg_rating || 0} size={12} />
+            </View>
           ) : (
-            <Ionicons name="person" size={40} color="#9CA3AF" />
+            <Text className="mt-0.5 font-body text-[13px] text-muted" numberOfLines={1}>{user?.email || "View profile"}</Text>
           )}
         </View>
-        <View className="flex-1">
-          <Text
-            className="text-xl font-heading-bold text-black"
-            style={{ fontFamily: "NunitoSans_700Bold" }}
-          >
-            {user?.first_name || "User"}
-          </Text>
-          <Text
-            className="text-sm font-body text-gray-500"
-            style={{ fontFamily: "NunitoSans_400Medium" }}
-          >
-            {isRider ? "Rider account" : "My account"}
-          </Text>
-          <View className="flex-row items-center mt-1">
-            {[1, 2, 3, 4].map((i) => (
-              <Ionicons
-                key={i}
-                name="star"
-                size={14}
-                color="#838B16"
-                className="mr-0.5"
-              />
-            ))}
-            <Ionicons
-              name="star-half"
-              size={14}
-              color="#838B16"
-              className="mr-1"
-            />
-            <Text className="text-sm font-body-bold text-black ml-1">
-              (4.5)
-            </Text>
-          </View>
-        </View>
-        <Ionicons name="chevron-forward" size={24} color="black" />
-      </TouchableOpacity>
+        <Ionicons name="chevron-forward" size={18} color={palette.subtle} />
+      </Pressable>
 
-      <View className="h-[1px] bg-gray-100 mx-6 my-2" />
-
-      {/* Menu Items */}
-      <ScrollView className="flex-1 px-6 mt-4">
-        {menuItems.map((item, index) => (
-          <TouchableOpacity
-            key={index}
-            className="flex-row items-center py-4"
-            onPress={() => router.push(item.route as any)}
-          >
-            <View className="w-10">{renderIcon(item)}</View>
-            <Text
-              className="text-base font-body text-black ml-2"
-              style={{ fontFamily: "NunitoSans_400Regular", fontSize: 16 }}
+      <ScrollView className="mt-4 flex-1 px-3">
+        {items.map((item) => {
+          const active = item.route === "/" ? pathname === "/" : pathname.startsWith(item.route);
+          return (
+            <Pressable
+              key={item.label}
+              onPress={() => go(item.route)}
+              style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
+              className={`mb-1 flex-row items-center rounded-2xl px-3.5 py-3.5 ${active ? "bg-brand-soft" : ""}`}
             >
-              {item.label}
-            </Text>
-          </TouchableOpacity>
-        ))}
+              <Ionicons name={item.icon} size={21} color={active ? palette.brandDeep : palette.ink} />
+              <Text className={`ml-3.5 font-body-semibold text-[15px] ${active ? "text-brand-deep" : "text-ink"}`}>
+                {item.label}
+              </Text>
+            </Pressable>
+          );
+        })}
       </ScrollView>
 
-      {/* Toggle Button */}
-      <View className="p-6 mb-8">
-        <Button
-          title={
-            isRider
-              ? "Customer Mode"
-              : user?.role === "rider"
-                ? "Rider Mode"
-                : "Become a Rider"
-          }
-          onPress={async () => {
-            if (isRider) {
-              toggleUserType();
-              return;
-            }
-
-            try {
-              setIsLoading(true);
-              const profile = await getMyRiderProfile();
-
-              // Check for mandatory fields
-              const isComplete =
-                profile.nin &&
-                profile.settlement_bank &&
-                profile.account_number &&
-                profile.plate_number &&
-                profile.vehicle_brand &&
-                profile.vehicle_model &&
-                profile.vehicle_color;
-
-              if (!isComplete) {
-                if (!profile.plate_number) {
-                  router.push("/rider/onboarding/vehicle-info");
-                } else {
-                  // Fallback to initial step if unsure
-                  router.push("/rider/onboarding/personal-info");
-                }
-              } else {
-                toggleUserType();
-              }
-            } catch (error: any) {
-              // If profile doesn't exist (404), go to onboarding
-              if (error?.response?.status === 404 || error?.status === 404) {
-                router.push("/rider/onboarding/personal-info");
-              } else {
-                console.error("Rider check failed:", error);
-                // Even if API fails, we could allow toggle for testing,
-                // but let's be strict as requested.
-                // Alert.alert("Error", "Could not verify rider status.");
-
-                // For better UX during development, if it's not a 404, maybe just let them in?
-                // No, user specifically asked to check details.
-                router.push("/rider/onboarding/personal-info");
-              }
-            } finally {
-              setIsLoading(false);
-            }
-          }}
-          isLoading={isLoading}
-          textStyle={{ fontSize: 16, fontFamily: "NunitoSans_700Bold" }}
-        />
-      </View>
+      {/* Mode switch */}
+      <Pressable
+        onPress={switchMode}
+        disabled={switching}
+        style={{ backgroundColor: isRider ? palette.canvas : palette.ink }}
+        className="mx-4 flex-row items-center overflow-hidden rounded-[22px] p-4"
+      >
+        <View className="flex-1">
+          <Text style={{ color: isRider ? palette.ink : "#fff" }} className="font-heading-extrabold text-[16px]">
+            {isRider ? "Switch to riding" : hasRiderProfile ? "Switch to driving" : "Drive & earn"}
+          </Text>
+          <Text style={{ color: isRider ? palette.muted : "rgba(255,255,255,0.7)" }} className="mt-0.5 font-body text-xs">
+            {isRider ? "Book rides and send packages" : hasRiderProfile ? "Go online and take requests" : "Earn with your car, keke or bike"}
+          </Text>
+        </View>
+        {switching ? (
+          <ActivityIndicator color={isRider ? palette.ink : "#fff"} />
+        ) : (
+          <View style={{ width: 64, height: 38 }}>
+            <VehicleSide art={isRider ? "car" : "motorcycle"} />
+          </View>
+        )}
+      </Pressable>
+      <Text className="mt-3 text-center font-body text-[11px] text-subtle">ABK Ride · v1.0</Text>
     </View>
   );
 };

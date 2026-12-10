@@ -1,22 +1,28 @@
+import { Avatar, Card, ListRow } from "@/components/ui/primitives";
+import ScreenHeader from "@/components/ui/screen-header";
+import { palette } from "@/constants/theme";
+import { useAdaptiveLayout } from "@/hooks/use-adaptive-layout";
 import { logout } from "@/lib/actions/auth.actions";
-import { getMyRiderProfile } from "@/lib/actions/riders.actions";
+import { getMyRiderProfile, updateMyLocation } from "@/lib/actions/riders.actions";
+import { stopBackgroundLocation } from "@/lib/background-location";
+import { fullName } from "@/lib/order-helpers";
+import { vehicleLabel } from "@/lib/vehicles";
+import { queryClient } from "@/providers/QueryProvider";
 import { useAuthStore } from "@/store/auth-store";
+import { useBookingStore } from "@/store/use-booking-store";
 import { useUserType } from "@/store/use-user-type";
-import { Ionicons, MaterialIcons } from "@expo/vector-icons";
-import { DrawerNavigationProp } from "@react-navigation/drawer";
 import { useQuery } from "@tanstack/react-query";
-import { Image } from "expo-image";
-import { useNavigation, useRouter } from "expo-router";
+import Constants from "expo-constants";
+import { useRouter } from "expo-router";
 import React from "react";
-import { Alert, ScrollView, Text, TouchableOpacity, View } from "react-native";
+import { Alert, Linking, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-const SettingsIndex = () => {
+export default function SettingsIndex() {
   const router = useRouter();
-  const navigation = useNavigation<DrawerNavigationProp<any>>();
+  const { contentMaxWidth } = useAdaptiveLayout();
   const { user, clearAuth } = useAuthStore();
-  const { userType } = useUserType();
-  const isRider = userType === "rider";
+  const isRider = useUserType((s) => s.userType === "rider");
 
   const { data: riderProfile } = useQuery({
     queryKey: ["riderProfile"],
@@ -24,172 +30,111 @@ const SettingsIndex = () => {
     enabled: isRider,
   });
 
-  const handleLogout = () => {
-    Alert.alert("Logout", "Are you sure you want to log out?", [
+  const handleLogout = () =>
+    Alert.alert("Log out?", "You'll need to sign in again to book or drive.", [
       { text: "Cancel", style: "cancel" },
       {
-        text: "Logout",
+        text: "Log out",
         style: "destructive",
         onPress: async () => {
+          // Stop sharing location and go offline before the token is cleared.
+          await stopBackgroundLocation();
+          if (isRider) {
+            await updateMyLocation({ is_available: false, current_lat: null, current_lng: null }).catch(() => {});
+          }
           try {
             await logout();
-          } catch (error) {
-            console.error("Logout error:", error);
-          } finally {
-            await clearAuth();
-          }
+          } catch {}
+          useBookingStore.getState().reset();
+          queryClient.clear();
+          await clearAuth();
         },
       },
     ]);
-  };
 
-  const handleAccountDeletion = () => {
+  const handleAccountDeletion = () =>
     Alert.alert(
-      "Delete Account",
-      "Are you sure you want to delete your account? This action cannot be undone.",
+      "Delete account?",
+      "This permanently removes your account and trip history. Contact support to complete the request.",
       [
         { text: "Cancel", style: "cancel" },
         {
-          text: "Delete",
+          text: "Request deletion",
           style: "destructive",
-          onPress: async () => {
-            // Add logic here if backend supports account deletion
-            Alert.alert("Notice", "Account deletion request initiated.");
-          },
+          onPress: () => router.push("/report"),
         },
       ],
     );
-  };
 
-  const menuItems = [
-    {
-      id: "personal-info",
-      label: "Personal Info",
-      icon: "person-outline",
-      onPress: () => router.push("/settings/personal-info" as any),
-    },
-    {
-      id: "change-password",
-      label: "Change Password",
-      icon: "lock-closed-outline",
-      onPress: () => router.push("/settings/change-password" as any),
-    },
-    ...(isRider
-      ? [
-          {
-            id: "bank-info",
-            label: "Bank Information",
-            icon: "account-balance",
-            type: "material",
-            onPress: () => router.push("/settings/bank-info" as any),
-          },
-        ]
-      : []),
-    {
-      id: "logout",
-      label: "Log Out",
-      icon: "log-out-outline",
-      onPress: handleLogout,
-      hideChevron: true,
-    },
-    {
-      id: "delete",
-      label: "Delete My Account",
-      icon: "trash-outline",
-      onPress: handleAccountDeletion,
-      hideChevron: true,
-      color: "#000000",
-    },
-  ];
-
-  const rating = (isRider && riderProfile?.avg_rating) || 0;
+  const name = fullName(user, "ABK user");
 
   return (
-    <SafeAreaView className="flex-1 bg-white" edges={["top"]}>
-      {/* Header */}
-      <View className="flex-row items-center px-6 py-4">
-        <TouchableOpacity
-          onPress={() => navigation.openDrawer()}
-          className="p-1"
-        >
-          <Ionicons name="menu" size={28} color="black" />
-        </TouchableOpacity>
-        <Text className="flex-1 text-center text-xl font-heading-bold text-black mr-8">
-          Settings
-        </Text>
-      </View>
+    <SafeAreaView edges={["top"]} className="flex-1 bg-canvas">
+      <ScrollView contentContainerStyle={{ paddingBottom: 48 }}>
+        <View style={{ maxWidth: contentMaxWidth, width: "100%", alignSelf: "center" }}>
+          <ScreenHeader leading="menu" title="Settings" large />
+          <View className="px-5">
+            <Card className="mb-4 flex-row items-center">
+              <Avatar uri={user?.image?.url} name={name} size={56} />
+              <View className="ml-3 flex-1">
+                <Text className="font-heading-extrabold text-[17px] text-ink">{name}</Text>
+                <Text className="mt-0.5 font-body text-[13px] text-muted">{user?.email}</Text>
+                {user?.phone_number ? <Text className="font-body text-[13px] text-muted">{user.phone_number}</Text> : null}
+              </View>
+            </Card>
 
-      <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
-        {/* Profile Section */}
-        <View className="items-center mt-10 mb-12">
-          <View className="w-32 h-32 rounded-full bg-gray-100 items-center justify-center overflow-hidden mb-4 border border-gray-50">
-            {user?.image?.url ? (
-              <Image
-                source={user.image.url}
-                className="w-full h-full"
-                contentFit="cover"
-                style={{ width: 128, height: 128 }}
-              />
-            ) : (
-              <Ionicons name="person" size={70} color="#D1D5DB" />
+            <Text className="mb-1 ml-1 mt-2 font-body-bold text-xs uppercase tracking-wider text-muted">Account</Text>
+            <Card className="mb-4 py-1">
+              <ListRow icon="person-outline" label="Personal information" onPress={() => router.push("/settings/personal-info")} />
+              <ListRow icon="lock-closed-outline" label="Change password" onPress={() => router.push("/settings/change-password")} />
+            </Card>
+
+            {isRider && (
+              <>
+                <Text className="mb-1 ml-1 mt-2 font-body-bold text-xs uppercase tracking-wider text-muted">Driving</Text>
+                <Card className="mb-4 py-1">
+                  <ListRow
+                    icon="car-outline"
+                    label="Vehicle"
+                    description={
+                      riderProfile
+                        ? [vehicleLabel(riderProfile.vehicle_type), riderProfile.plate_number].filter(Boolean).join(" · ")
+                        : undefined
+                    }
+                    onPress={() => router.push("/rider/onboarding/vehicle-info")}
+                  />
+                  <ListRow
+                    icon="business-outline"
+                    label="Payout account"
+                    description={riderProfile?.account_number ? `•••• ${riderProfile.account_number.slice(-4)}` : "Not set"}
+                    onPress={() => router.push("/settings/bank-info")}
+                  />
+                  <ListRow
+                    icon="shield-checkmark-outline"
+                    label="Verification"
+                    description={riderProfile ? riderProfile.kyc_status.toUpperCase() : undefined}
+                    onPress={() => router.push("/rider/onboarding/reviewing")}
+                  />
+                </Card>
+              </>
             )}
-          </View>
-          <Text className="text-xl font-heading-bold text-black">
-            {user?.first_name} {user?.last_name}
-          </Text>
-          <View className="flex-row items-center mt-2">
-            {[1, 2, 3, 4, 5].map((i) => (
-              <Ionicons
-                key={i}
-                name={
-                  i <= Math.floor(rating)
-                    ? "star"
-                    : i <= Math.ceil(rating)
-                      ? "star-half"
-                      : "star-outline"
-                }
-                size={18}
-                color="#838B16"
-                style={{ marginRight: 2 }}
-              />
-            ))}
-            <Text className="text-base font-body-bold text-gray-700 ml-2">
-              ({rating})
+
+            <Text className="mb-1 ml-1 mt-2 font-body-bold text-xs uppercase tracking-wider text-muted">Support</Text>
+            <Card className="mb-4 py-1">
+              <ListRow icon="help-buoy-outline" label="Help & report" onPress={() => router.push("/report")} />
+              <ListRow icon="location-outline" label="Location & permissions" onPress={() => Linking.openSettings()} />
+            </Card>
+
+            <Card className="mb-4 py-1">
+              <ListRow icon="log-out-outline" label="Log out" onPress={handleLogout} hideChevron />
+              <ListRow icon="trash-outline" label="Delete account" destructive onPress={handleAccountDeletion} hideChevron />
+            </Card>
+            <Text className="text-center font-body text-xs" style={{ color: palette.subtle }}>
+              ABK Ride v{Constants.expoConfig?.version ?? "1.0.0"}
             </Text>
           </View>
-        </View>
-
-        {/* Menu Items */}
-        <View className="px-6">
-          {menuItems.map((item) => (
-            <TouchableOpacity
-              key={item.id}
-              onPress={item.onPress}
-              className="flex-row items-center py-5 border-b border-gray-50"
-            >
-              <View className="w-12">
-                {item.type === "material" ? (
-                  <MaterialIcons
-                    name={item.icon as any}
-                    size={24}
-                    color="black"
-                  />
-                ) : (
-                  <Ionicons name={item.icon as any} size={24} color="black" />
-                )}
-              </View>
-              <Text className="flex-1 text-lg font-body-semibold text-black">
-                {item.label}
-              </Text>
-              {!item.hideChevron && (
-                <Ionicons name="chevron-forward" size={20} color="#9CA3AF" />
-              )}
-            </TouchableOpacity>
-          ))}
         </View>
       </ScrollView>
     </SafeAreaView>
   );
-};
-
-export default SettingsIndex;
+}

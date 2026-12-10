@@ -1,48 +1,64 @@
 /**
- * Formatting utilities
- * Common formatting functions for dates, numbers, etc.
+ * Formatting utilities.
  */
 
-export const formatDate = (date: string | Date): string => {
-  const d = new Date(date);
-  return d.toLocaleDateString('en-US', {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
+export const formatDate = (date: string | Date): string =>
+  new Date(date).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+
+export const formatTime = (date?: string | Date | null): string => {
+  if (!date) return "--:--";
+  return new Date(date).toLocaleTimeString("en-GB", {
+    hour: "2-digit",
+    minute: "2-digit",
   });
 };
 
-export const formatTime = (date: string | Date): string => {
-  const d = new Date(date);
-  return d.toLocaleTimeString('en-US', {
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+export const formatDateTime = (date: string | Date): string =>
+  `${formatDate(date)} · ${formatTime(date)}`;
+
+export const formatNumber = (num: number, decimals: number = 2): string =>
+  num.toFixed(decimals);
+
+/** Naira, no decimals: ₦2,450 */
+export const formatNaira = (amount?: number | string | null): string => {
+  const n = Number(amount ?? 0);
+  if (!Number.isFinite(n)) return "₦0";
+  return `₦${Math.round(n).toLocaleString("en-NG")}`;
 };
 
-export const formatDateTime = (date: string | Date): string => {
-  return `${formatDate(date)} at ${formatTime(date)}`;
-};
+/** @deprecated use formatNaira */
+export const formatCurrency = formatNaira;
 
-export const formatNumber = (num: number, decimals: number = 2): string => {
-  return num.toFixed(decimals);
-};
-
-export const formatCurrency = (amount: number): string => {
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-  }).format(amount);
-};
+/** Round a fare to the nearest ₦50, as riders quote in cash. */
+export const roundFare = (n: number) => Math.max(50, Math.round(n / 50) * 50);
 
 export const formatDateHeader = (date?: Date): string => {
   const d = date || new Date();
-  const months = [
-    "JAN", "FEB", "MAR", "APR", "MAY", "JUN",
-    "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"
-  ];
-  const month = months[d.getMonth()];
-  const day = d.getDate();
-  const year = d.getFullYear();
-  return `${month} ${day.toString().padStart(2, "0")}, ${year}`;
+  const months = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+  return `${months[d.getMonth()]} ${d.getDate().toString().padStart(2, "0")}, ${d.getFullYear()}`;
 };
+
+export const relativeTime = (date?: string | null) => {
+  if (!date) return "";
+  const diff = (Date.now() - new Date(date).getTime()) / 1000;
+  if (diff < 60) return "just now";
+  if (diff < 3600) return `${Math.floor(diff / 60)} min ago`;
+  if (diff < 86400) return `${Math.floor(diff / 3600)} h ago`;
+  return formatDate(date);
+};
+
+export const greeting = () => {
+  const h = new Date().getHours();
+  if (h < 12) return "Good morning";
+  if (h < 17) return "Good afternoon";
+  return "Good evening";
+};
+
+export const titleCase = (s?: string | null) =>
+  (s || "")
+    .replace(/_/g, " ")
+    .replace(/\b\w/g, (c) => c.toUpperCase());

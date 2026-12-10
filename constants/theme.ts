@@ -1,64 +1,135 @@
 /**
- * Below are the colors that are used in the app. The colors are defined in the light and dark mode.
- * There are many other ways to style your app. For example, [Nativewind](https://www.nativewind.dev/), [Tamagui](https://tamagui.dev/), [unistyles](https://reactnativeunistyles.vercel.app), etc.
+ * ABK Ride design tokens.
+ *
+ * The palette keeps the original ABK green as the brand colour and pairs it
+ * with a deep "ink" for premium hero surfaces. Every colour used in the app
+ * should come from here (or the matching Tailwind token in tailwind.config.js).
  */
 
-import { Platform } from "react-native";
+import { Platform, ViewStyle } from "react-native";
 
+export const palette = {
+  ink: "#0B1210",
+  ink2: "#16201C",
+  ink3: "#24302B",
+  muted: "#5F6B66",
+  subtle: "#98A29E",
+  line: "#E6EBE8",
+  lineStrong: "#D3DAD6",
+  canvas: "#F4F6F5",
+  surface: "#FFFFFF",
+
+  brand: "#16A34A",
+  brandDeep: "#0F7A37",
+  brandSoft: "#E8F7EE",
+  brandInk: "#052E16",
+  lime: "#C8F169",
+
+  amber: "#F5A524",
+  amberSoft: "#FFF4DE",
+  danger: "#E5484D",
+  dangerSoft: "#FDECEC",
+  info: "#2F6FEB",
+  infoSoft: "#E8EFFE",
+} as const;
+
+/** Legacy names kept so older imports keep compiling. */
 export const AppColors = {
-  primary: "#16A34A",
-  darkGreen: "#166534",
+  primary: palette.brand,
+  darkGreen: palette.brandDeep,
   oliveGreen: "#65A30D",
-  mintGreen: "#DCFCE7",
+  mintGreen: palette.brandSoft,
   softGreen: "#86EFAC",
-  forestGreen: "#14532D",
-  surfaceGreen: "#F0FDF4",
-  mutedGray: "#D9D9D9B2",
+  forestGreen: palette.brandInk,
+  surfaceGreen: palette.canvas,
+  mutedGray: palette.lineStrong,
 };
 
 export const Colors = {
   light: {
-    text: "#11181C",
-    background: "#fff",
-    tint: AppColors.primary,
-    icon: "#687076",
-    tabIconDefault: "#687076",
-    tabIconSelected: AppColors.primary,
+    text: palette.ink,
+    background: palette.surface,
+    tint: palette.brand,
+    icon: palette.muted,
+    tabIconDefault: palette.subtle,
+    tabIconSelected: palette.brand,
     ...AppColors,
   },
   dark: {
     text: "#ECEDEE",
-    background: "#151718",
-    tint: AppColors.primary,
-    icon: "#9BA1A6",
-    tabIconDefault: "#9BA1A6",
-    tabIconSelected: AppColors.primary,
+    background: palette.ink,
+    tint: palette.brand,
+    icon: palette.subtle,
+    tabIconDefault: palette.subtle,
+    tabIconSelected: palette.brand,
     ...AppColors,
   },
 };
 
-export const Fonts = Platform.select({
-  ios: {
-    /** iOS `UIFontDescriptorSystemDesignDefault` */
-    sans: "system-ui",
-    /** iOS `UIFontDescriptorSystemDesignSerif` */
-    serif: "ui-serif",
-    /** iOS `UIFontDescriptorSystemDesignRounded` */
-    rounded: "ui-rounded",
-    /** iOS `UIFontDescriptorSystemDesignMonospaced` */
-    mono: "ui-monospace",
+export const fonts = {
+  display: "NunitoSans_900Black",
+  heading: "NunitoSans_800ExtraBold",
+  headingBold: "NunitoSans_700Bold",
+  body: "Manrope_400Regular",
+  bodyMedium: "Manrope_500Medium",
+  bodySemibold: "Manrope_600SemiBold",
+  bodyBold: "Manrope_700Bold",
+  bodyExtrabold: "Manrope_800ExtraBold",
+} as const;
+
+export const radii = {
+  sm: 10,
+  md: 14,
+  lg: 20,
+  xl: 28,
+  sheet: 32,
+  pill: 999,
+} as const;
+
+const makeShadow = (
+  elevation: number,
+  opacity: number,
+  radius: number,
+  y: number,
+): ViewStyle =>
+  Platform.select<ViewStyle>({
+    ios: {
+      shadowColor: palette.ink,
+      shadowOpacity: opacity,
+      shadowRadius: radius,
+      shadowOffset: { width: 0, height: y },
+    },
+    default: { elevation },
+  }) as ViewStyle;
+
+export const shadows = {
+  sm: makeShadow(2, 0.06, 6, 2),
+  md: makeShadow(6, 0.1, 14, 6),
+  lg: makeShadow(14, 0.16, 28, 12),
+  sheet: makeShadow(24, 0.14, 30, -6),
+};
+
+/** Muted, low-noise Google Maps style used on Android. */
+export const mapStyle = [
+  { elementType: "geometry", stylers: [{ color: "#F3F5F4" }] },
+  { elementType: "labels.icon", stylers: [{ visibility: "off" }] },
+  { elementType: "labels.text.fill", stylers: [{ color: "#6B7570" }] },
+  { elementType: "labels.text.stroke", stylers: [{ color: "#F3F5F4" }] },
+  {
+    featureType: "administrative.land_parcel",
+    stylers: [{ visibility: "off" }],
   },
-  default: {
-    sans: "normal",
-    serif: "serif",
-    rounded: "normal",
-    mono: "monospace",
+  { featureType: "poi", elementType: "geometry", stylers: [{ color: "#E9EEEB" }] },
+  { featureType: "poi.park", elementType: "geometry", stylers: [{ color: "#DCEFE2" }] },
+  { featureType: "poi.business", stylers: [{ visibility: "off" }] },
+  { featureType: "road", elementType: "geometry", stylers: [{ color: "#FFFFFF" }] },
+  {
+    featureType: "road.arterial",
+    elementType: "labels.text.fill",
+    stylers: [{ color: "#7D8782" }],
   },
-  web: {
-    sans: "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
-    serif: "Georgia, 'Times New Roman', serif",
-    rounded:
-      "'SF Pro Rounded', 'Hiragino Maru Gothic ProN', Meiryo, 'MS PGothic', sans-serif",
-    mono: "SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace",
-  },
-});
+  { featureType: "road.highway", elementType: "geometry", stylers: [{ color: "#E4E9E6" }] },
+  { featureType: "road.local", elementType: "labels.text.fill", stylers: [{ color: "#A1AAA6" }] },
+  { featureType: "transit", stylers: [{ visibility: "off" }] },
+  { featureType: "water", elementType: "geometry", stylers: [{ color: "#CFE3EC" }] },
+];

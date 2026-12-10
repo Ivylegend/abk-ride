@@ -1,152 +1,123 @@
-# Ride + Courier Endpoint Checklist
+# ABK Ride: API contract for the ride and courier frontend
 
-This app currently has a partial courier-first backend surface. A full ride-and-courier platform needs the endpoint groups below to support customer, rider, dispatch, realtime, payment, tracking, and feedback flows end to end.
+This file lists every endpoint the redesigned frontend uses. Each row has one of three statuses:
 
-## Core Auth and Profile
+- **LIVE**: the endpoint already exists on `api.prumpt.ng`, and the app calls it today.
+- **NEW**: the app already calls this endpoint. Until the backend ships it, the UI degrades gracefully. A 404, 405 or 501 response is caught by `isNotImplemented()` in `lib/client.ts`.
+- **RECOMMENDED**: the app does not call this endpoint yet. A complete platform should have it.
 
-- `POST /api/v1/auth/register`
-- `POST /api/v1/auth/login`
-- `POST /api/v1/auth/logout`
-- `GET /api/v1/auth/current-user`
-- `PATCH /api/v1/auth/update-profile`
-- `PATCH /api/v1/auth/update-user-image`
-- `POST /api/v1/auth/send-otp`
-- `POST /api/v1/auth/verify-otp`
-- `POST /api/v1/auth/forgot-password`
-- `POST /api/v1/auth/verify-reset-otp`
-- `POST /api/v1/auth/reset-password`
+Base URL: `EXPO_PUBLIC_API_URL`, which defaults to `https://api.prumpt.ng`. Every request except auth sends `Authorization: Bearer <access>`.
 
-## Rider Onboarding and Operations
+---
 
-- `POST /api/v1/riders`
-- `GET /api/v1/riders/me`
-- `PATCH /api/v1/riders/me`
-- `PATCH /api/v1/riders/me/location`
-- `PATCH /api/v1/riders/me/vehicle-image`
-- `GET /api/v1/riders/me/active-requests`
-- `GET /api/v1/riders/me/assigned-orders`
-- `PATCH /api/v1/riders/me/availability`
+## 1. Auth and profile
 
-## Vehicle Catalog and Pricing
+| Status | Method & path | Used by |
+|---|---|---|
+| LIVE | `POST /api/v1/auth/register` | Register |
+| LIVE | `POST /api/v1/auth/login` | Login |
+| LIVE | `POST /api/v1/auth/logout` | Settings → Log out |
+| LIVE | `GET  /api/v1/auth/current-user` | App start, after a profile edit |
+| LIVE | `PATCH /api/v1/auth/update-profile` | Settings → Personal info |
+| LIVE | `PATCH /api/v1/auth/update-user-image` | Settings → Personal info |
+| LIVE | `POST /api/v1/auth/send-otp` / `verify-otp` | Email verification |
+| LIVE | `POST /api/v1/auth/forgot-password` / `verify-reset-otp` / `reset-password` | Forgot-password flow |
+| LIVE | `POST /api/v1/auth/change-password` | Settings |
+| RECOMMENDED | `DELETE /api/v1/auth/me` | Account deletion. App Store rules require this; the app currently sends the user to support instead. |
+| LIVE | `POST /api/v1/notifications/push-token` | Push registration |
 
-- `GET /api/v1/transport-types`
-  Returns ride and courier products such as `bike`, `keke`, `car`, `luxury`, `courier_bike`, `courier_car`.
-- `POST /api/v1/pricing/preview`
-  Request body should include `service_type`, `pickup`, `dropoff`, and optional package metadata.
-  Response should include distance, estimated duration, and average fare per transport type.
-- `POST /api/v1/pricing/requote`
-  Optional for surge, reroute, or long-wait recalculation.
+## 2. Rider onboarding and operations
 
-## Customer Request Creation
+| Status | Method & path | Notes |
+|---|---|---|
+| LIVE | `POST /api/v1/riders` | Body: `vehicle_type` (`car`, `tricycle` or `motorcycle`), `nin`, `settlement_bank`, `account_number` |
+| LIVE | `GET  /api/v1/riders/me` | The reviewing screen polls `kyc_status` every 5 s |
+| LIVE | `PATCH /api/v1/riders/me` | Vehicle make, model, colour and plate |
+| LIVE | `PATCH /api/v1/riders/me/vehicle-image` | multipart `file` |
+| LIVE | `PATCH /api/v1/riders/me/location` | **Now sent continuously** while the rider is online or on a job: every 4 s, or after 30 m of movement. Body: `{ is_available, current_lat, current_lng, heading? }`. Please accept and store `heading` (degrees, 0 = north) and relay it on the rider SSE stream. |
+| NEW (backend) | Accept `tricycle` in `vehicle_type` | The old UI only offered motorcycle and bicycle |
+| RECOMMENDED | `GET /api/v1/banks/resolve?account_number=&bank_code=` | **Security:** account-name lookup currently calls Paystack directly from the app with a secret key. That key must move server-side. |
+| RECOMMENDED | `GET /api/v1/riders/me/earnings?period=day\|week\|month` | Earnings card. The app currently sums completed orders on the client. |
 
-- `POST /api/v1/ride-requests`
-  Should create a ride request with `service_type=ride`, selected transport type, payment method, and route.
-- `POST /api/v1/courier-requests`
-  Should create a courier request with receiver details, package details, and selected transport type.
-- `GET /api/v1/requests/{request_id}`
-- `POST /api/v1/requests/{request_id}/cancel`
-- `POST /api/v1/requests/{request_id}/pause-bidding`
-- `POST /api/v1/requests/{request_id}/resume-bidding`
+## 3. Pricing and ordering
 
-## Bidding and Matching
+| Status | Method & path | Notes |
+|---|---|---|
+| LIVE | `POST /api/v1/orders/preview-delivery-price` | Body: `{ pickup, dropoff, service_type? }` |
+| NEW (fields) | ↳ response `fares` and `duration_minutes` | `fares` maps product ids to amounts, e.g. `{ "bike": "600", "keke": "800", "car": "1500", "luxury": "2500", "courier_bike": "700", "courier_keke": "900", "courier_car": "1600" }`. Without it, the app estimates each fare from `total_amount × multiplier` (see `lib/vehicles.ts`). |
+| LIVE | `POST /api/v1/orders` | Create order |
+| NEW (fields) | ↳ body `service_type`, `product_id`, `vehicle_type`, `payment_method`, `package_note`, `receiver.recipient_name` | For **rides**, the app sends the customer's own contact as `receiver`, because rides need no receiver. Please return these fields on `OrderRead`, along with `distance_km`. |
+| LIVE | `GET  /api/v1/orders` | Supports `page` and `page_size`. The app accepts either an array or `{ items }`. |
+| LIVE | `GET  /api/v1/orders/{id}` | |
+| LIVE | `POST /api/v1/orders/{id}/cancel` | |
 
-- `GET /api/v1/requests/{request_id}/bids`
-- `POST /api/v1/requests/{request_id}/bids`
-  Rider submits a bid. Backend must validate that rider vehicle matches the requested transport type.
-- `POST /api/v1/requests/{request_id}/bids/{bid_id}/accept`
-- `POST /api/v1/requests/{request_id}/bids/{bid_id}/reject`
-- `POST /api/v1/requests/{request_id}/bids/{bid_id}/accept-and-activate`
-  Ideal endpoint when payment should be locked immediately after customer accepts a bid.
-- `POST /api/v1/requests/{request_id}/stop-receiving-bids`
-  Should auto-close bidding once a bid is accepted.
+### Matching rule the backend must enforce
 
-## Orders and Trip Lifecycle
+When an order is created with a `vehicle_type`, broadcast it only to online riders with that vehicle type. Reject a `POST …/bids` from a rider whose vehicle doesn't match. The rider app filters on the client too, but only when `vehicle_type` is present on the order.
 
-- `POST /api/v1/orders`
-  Current backend already has a generic order create endpoint, but a full platform should persist:
-  `service_type`, `transport_type`, `payment_method`, `customer_notes`, `receiver`, `package_metadata`.
-- `GET /api/v1/orders`
-- `GET /api/v1/orders/{order_id}`
-- `POST /api/v1/orders/{order_id}/assign-rider`
-- `POST /api/v1/orders/{order_id}/arrive-pickup`
-- `POST /api/v1/orders/{order_id}/start-trip`
-  Required for ride flow where pickup confirmation starts the trip without OTP.
-- `POST /api/v1/orders/{order_id}/complete-trip`
-  Required for ride flow when rider reaches destination.
-- `POST /api/v1/orders/{order_id}/verify-pickup-otp`
-  Courier pickup code validation.
-- `POST /api/v1/orders/{order_id}/verify-dropoff-otp`
-  Courier dropoff code validation.
-- `POST /api/v1/orders/{order_id}/cancel`
-- `POST /api/v1/orders/{order_id}/rate`
-- `POST /api/v1/orders/{order_id}/feedback`
+## 4. Bidding
 
-## Multi-Order Courier Dispatch
+| Status | Method & path | Notes |
+|---|---|---|
+| LIVE | `POST /api/v1/job_bids/orders/{id}/bids` | Rider sends an offer. The backend reads the rider's current location. |
+| LIVE | `GET  /api/v1/orders/{id}/bids` | The customer polls every 6 s, in addition to SSE |
+| NEW (fields) | ↳ bid `amount`, `eta_minutes`, `vehicle_type`, `avg_rating`, `rider` (`RiderRead` with `account`) | Shown on the customer's bid cards |
+| LIVE | `POST /api/v1/orders/{id}/bids/{bid_id}/accept-and-activate` | Body: `{ payment_method }`. The backend must close bidding and reject the other bids. |
 
-- `GET /api/v1/riders/me/courier-queue`
-- `POST /api/v1/riders/me/courier-queue/reorder`
-- `POST /api/v1/orders/{order_id}/attach-to-route`
-- `POST /api/v1/orders/{order_id}/detach-from-route`
-- `GET /api/v1/routes/{route_id}`
+## 5. Trip lifecycle
 
-These are required for the “one rider can carry multiple courier orders” workflow.
+### Courier (code-verified)
 
-## Payments
+| Status | Method & path | Notes |
+|---|---|---|
+| LIVE | `POST /api/v1/orders/{id}/verify-dropoff-otp-and-order-intransit` | **Pickup** code. The path name is odd but kept as is. Body: `{ otp_code }`. |
+| LIVE | `POST /api/v1/orders/{id}/verify-dropoff-otp-and-order-completed` | **Drop-off** code. Body: `{ otp_code }`. |
+| NEW (field) | `OrderRead.pickup_otp` (visible to the **customer** only) | The customer shows this code to the rider at pickup |
+| (backend) | SMS or email the drop-off code to `recipient_phone` / `recipient_email` once the order is accepted | |
 
-- `POST /api/v1/payments/initialize`
-- `POST /api/v1/payments/verify`
-- `POST /api/v1/payments/webhook`
-- `POST /api/v1/orders/{order_id}/activate`
-- `POST /api/v1/orders/{order_id}/refund`
-- `GET /api/v1/payments/{payment_id}`
+A rider can hold **several courier jobs at once**: the app shows a job queue. Rides are exclusive. The backend should allow multiple concurrent `accepted`, `picked_up` or `in_transit` courier orders per rider, and refuse a ride bid while the rider has any active job.
 
-## Live Tracking and Realtime
+### Ride (no codes)
 
-- `GET /sse/orders`
-- `GET /sse/job_bids`
-- `GET /sse/notifications`
-- `GET /sse/rider_location?order_id={order_id}`
-- `GET /sse/request_bids?request_id={request_id}`
-- `GET /sse/chat?order_id={order_id}`
+| Status | Method & path | Effect |
+|---|---|---|
+| NEW | `POST /api/v1/orders/{id}/arrive-pickup` | Notify the customer that the rider is outside. Status stays `accepted`. Optionally set `arrived_at`. |
+| NEW | `POST /api/v1/orders/{id}/start-trip` | `accepted` → `in_transit`, sets `picked_up_at` |
+| NEW | `POST /api/v1/orders/{id}/complete-trip` | `in_transit` → `delivered`, sets `delivered_at`. For cash orders, mark payment as collected. |
 
-## Calling and Chat
+Each of these returns the updated `OrderRead`. Until they exist, the rider sees "Not available yet".
 
-- `POST /api/v1/chat/threads`
-- `GET /api/v1/chat/threads/{thread_id}`
-- `POST /api/v1/chat/threads/{thread_id}/messages`
-- `GET /api/v1/chat/threads/{thread_id}/messages`
-- `POST /api/v1/calls/token`
-  If in-app calling is desired. If regular phone dialer is enough, the app can use stored phone numbers instead.
+## 6. Ratings and chat
 
-## History, Ratings, Disputes
+| Status | Method & path | Notes |
+|---|---|---|
+| NEW | `POST /api/v1/orders/{id}/rate` | Body: `{ rating: 1-5, comment?, tags?: string[] }`. Update the rider's `avg_rating`. Return `rating` on `OrderRead`. |
+| NEW | `GET  /api/v1/orders/{id}/messages` | Returns `ChatMessage[]`: `{ id, order_id, sender_id, body, created_at, read_at? }` |
+| NEW | `POST /api/v1/orders/{id}/messages` | Body: `{ body }` |
+| NEW | `GET  /sse/chat?token=&order_id=` | Emits `message` events with a `ChatMessage`. Until it exists, chat falls back to SMS. |
 
-- `GET /api/v1/history/customer`
-- `GET /api/v1/history/rider`
-- `GET /api/v1/orders/{order_id}/timeline`
-- `POST /api/v1/orders/{order_id}/rate`
-- `POST /api/v1/orders/{order_id}/feedback`
-- `POST /api/v1/orders/{order_id}/report-issue`
+## 7. Realtime (SSE)
 
-## Current Backend Gaps vs Desired Flow
+All streams take `?token=<access>`.
 
-The current app/backend already exposes:
+| Status | Stream | Events |
+|---|---|---|
+| LIVE | `/sse/orders` | `OrderRead` on create or update. **Riders:** new `searching` orders near them. **Customers:** their own orders. |
+| LIVE | `/sse/job_bids` | `new_bid`, `bid_accepted` (rider receives the accepted order), `bid_rejected`, `heartbeat` |
+| LIVE | `/sse/notifications` | `NotificationFull`. `action_url` should be an in-app path such as `/history/{id}`. |
+| LIVE | `/sse/rider_location?order_id=` | `rider_update`: `RiderRead` with `current_lat`, `current_lng` and **`heading`**. Push one on every location PATCH from the assigned rider so the marker moves smoothly. The app subscribes once per order. |
 
-- generic order create/list/get
-- generic delivery preview price
-- generic bid listing
-- bid accept / accept-and-activate
-- cancel order
-- rider location stream
-- courier pickup/dropoff OTP verification
+## 8. Payments
 
-The current app/backend does **not yet clearly expose**:
+| Status | Method & path | Notes |
+|---|---|---|
+| LIVE | Paystack checkout via `paystack_authorization_url` on `OrderRead` | Opened in an in-app browser |
+| RECOMMENDED | `POST /api/v1/payments/paystack/webhook` (server) | Mark `payment_status=paid` and push an order update over SSE |
+| RECOMMENDED | `POST /api/v1/orders/{id}/payments/retry` | Fresh authorization URL after a failure |
 
-- service type on orders (`ride` vs `courier`)
-- transport type on orders (`car`, `luxury`, `keke`, `bike`)
-- average fare matrix per transport type from backend
-- ride-specific trip lifecycle endpoints (`start-trip`, `complete-trip`)
-- rating / feedback APIs
-- chat APIs
-- in-app call token APIs
-- multi-courier queue / batching APIs
-- strict rider filtering by requested transport type during bidding
+## 9. Support
+
+| Status | Method & path |
+|---|---|
+| LIVE | `POST /api/v1/contact/` with `{ full_name, email, description }`. The app prefixes the description with the topic and order id. |
+| RECOMMENDED | Add an `order_id` field and a `category` field to reports. |

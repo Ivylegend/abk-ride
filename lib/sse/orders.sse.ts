@@ -1,3 +1,4 @@
+import { sseUrl } from "../client";
 import EventSource from "react-native-sse";
 import { OrderRead } from "../actions/orders.actions";
 
@@ -10,7 +11,7 @@ export const connectOrdersSSE = (
   token: string,
   onOrderUpdate: (order: OrderRead) => void,
 ) => {
-  const url = `https://api.prumpt.ng/sse/orders?token=${token}`;
+  const url = sseUrl("/sse/orders", { token });
 
   orderEventSource = new EventSource(url);
 

@@ -14,7 +14,11 @@ export const secureStorage = {
    */
   async setToken(token: string): Promise<void> {
     try {
-      await SecureStore.setItemAsync(TOKEN_KEY, token);
+      // Readable after first unlock so the background location task can
+      // authenticate while the phone is locked.
+      await SecureStore.setItemAsync(TOKEN_KEY, token, {
+        keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK,
+      });
     } catch (error) {
       console.error("Error storing token:", error);
       throw error;

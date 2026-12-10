@@ -1,92 +1,83 @@
+import Button from "@/components/ui/button";
 import Container from "@/components/ui/container";
+import { palette } from "@/constants/theme";
+import { getMyRiderProfile } from "@/lib/actions/riders.actions";
 import { Ionicons } from "@expo/vector-icons";
+import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import React, { useEffect } from "react";
 import { Text, View } from "react-native";
-import Animated, {
-  Easing,
-  useAnimatedProps,
-  useAnimatedStyle,
-  useSharedValue,
-  withRepeat,
-  withTiming,
-} from "react-native-reanimated";
-import Svg, { Circle } from "react-native-svg";
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from "react-native-reanimated";
 
-const AnimatedCircle = Animated.createAnimatedComponent(Circle);
+const STEPS = ["Details received", "Identity check (NIN)", "Vehicle review"];
 
 export default function ReviewingScreen() {
   const router = useRouter();
-  const rotation = useSharedValue(0);
+  const { data: profile } = useQuery({
+    queryKey: ["riderProfile"],
+    queryFn: getMyRiderProfile,
+    refetchInterval: 5000,
+  });
+  const status = profile?.kyc_status ?? "pending";
 
   useEffect(() => {
-    rotation.value = withRepeat(
-      withTiming(1, { duration: 2000, easing: Easing.linear }),
-      -1,
-      false,
-    );
+    if (status === "verified") router.replace("/rider/onboarding/success");
+  }, [status, router]);
 
-    // Mock transition to success after 3 seconds for demo purposes
-    const timer = setTimeout(() => {
-      router.push("/rider/onboarding/success");
-    }, 4000);
+  const spin = useSharedValue(0);
+  useEffect(() => {
+    spin.set(withRepeat(withTiming(1, { duration: 2400, easing: Easing.linear }), -1));
+  }, [spin]);
+  const ring = useAnimatedStyle(() => ({ transform: [{ rotate: `${spin.get() * 360}deg` }] }));
 
-    return () => clearTimeout(timer);
-  }, []);
-
-  const animatedCircleProps = useAnimatedProps(() => {
-    return {
-      strokeDashoffset: 280,
-    };
-  });
-
-  const animatedStyle = useAnimatedStyle(() => {
-    return {
-      transform: [{ rotate: `${rotation.value * 360}deg` }],
-    };
-  });
+  const rejected = status === "rejected";
 
   return (
-    <Container contentContainerClassName="flex-1 items-center justify-center bg-white px-10">
-      <View className="items-center justify-center mb-12 relative">
-        <Animated.View style={animatedStyle}>
-          <Svg height="260" width="260" viewBox="0 0 100 100">
-            <Circle
-              cx="50"
-              cy="50"
-              r="45"
-              stroke="#F3F4F6"
-              strokeWidth="4"
-              fill="none"
+    <Container
+      footer={
+        rejected ? (
+          <Button title="Update my details" onPress={() => router.replace("/rider/onboarding/personal-info")} />
+        ) : (
+          <Button title="Explore the app meanwhile" variant="outline" onPress={() => router.replace("/(drawer)")} />
+        )
+      }
+    >
+      <View className="flex-1 items-center justify-center">
+        <View className="mb-8 h-28 w-28 items-center justify-center">
+          {!rejected && (
+            <Animated.View
+              style={[
+                { position: "absolute", width: 112, height: 112, borderRadius: 56, borderWidth: 3, borderColor: palette.brandSoft, borderTopColor: palette.brand },
+                ring,
+              ]}
             />
-            <AnimatedCircle
-              cx="50"
-              cy="50"
-              r="45"
-              stroke="#3DC75A"
-              strokeWidth="4"
-              strokeDasharray="280"
-              strokeDashoffset="75"
-              strokeLinecap="round"
-              fill="none"
-            />
-          </Svg>
-        </Animated.View>
-        <View className="absolute items-center justify-center">
-          <Ionicons name="bicycle" size={60} color="#3DC75A" />
+          )}
+          <View className={`h-20 w-20 items-center justify-center rounded-full ${rejected ? "bg-danger-soft" : "bg-brand-soft"}`}>
+            <Ionicons name={rejected ? "close" : "shield-checkmark"} size={36} color={rejected ? palette.danger : palette.brandDeep} />
+          </View>
         </View>
+        <Text className="text-center font-heading-extrabold text-[26px] text-ink">
+          {rejected ? "We couldn't verify you" : "We're reviewing your profile"}
+        </Text>
+        <Text className="mt-2 px-4 text-center font-body text-[15px] leading-[22px] text-muted">
+          {rejected
+            ? "Some of your details didn't match. Check your NIN and vehicle information, then resubmit."
+            : "This usually takes less than 24 hours. We'll notify you the moment you're approved."}
+        </Text>
+
+        {!rejected && (
+          <View className="mt-8 w-full rounded-[22px] border border-line p-4">
+            {STEPS.map((s, i) => (
+              <View key={s} className={`flex-row items-center ${i ? "mt-3.5" : ""}`}>
+                <View className={`mr-3 h-6 w-6 items-center justify-center rounded-full ${i === 0 ? "bg-brand" : "bg-canvas"}`}>
+                  {i === 0 ? <Ionicons name="checkmark" size={14} color="#fff" /> : <View className="h-2 w-2 rounded-full bg-subtle" />}
+                </View>
+                <Text className={`font-body-semibold text-sm ${i === 0 ? "text-ink" : "text-muted"}`}>{s}</Text>
+              </View>
+            ))}
+          </View>
+        )}
       </View>
-
-      <Text
-        className="text-2xl font-heading-bold text-gray-900 mb-4 text-center"
-        style={{ fontFamily: "NunitoSans_700Bold" }}
-      >
-        Hang on!
-      </Text>
-
-      <Text className="text-gray-500 text-center font-body text-base leading-6">
-        We are reviewing your information{"\n"}Might take up to 20 - 30mins
-      </Text>
     </Container>
   );
 }

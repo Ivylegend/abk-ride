@@ -1,124 +1,100 @@
 import Button from "@/components/ui/button";
+import Container from "@/components/ui/container";
+import ScreenHeader from "@/components/ui/screen-header";
+import { palette } from "@/constants/theme";
 import { createReport } from "@/lib/actions/report.actions";
+import { getErrorMessage } from "@/lib/client";
+import { fullName } from "@/lib/order-helpers";
 import { useAuthStore } from "@/store/auth-store";
 import { Ionicons } from "@expo/vector-icons";
-import { DrawerNavigationProp } from "@react-navigation/drawer";
-import { useNavigation, useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useState } from "react";
-import {
-  Alert,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { Alert, Linking, Pressable, Text, TextInput, View } from "react-native";
 
-export default function ReportIssueScreen() {
+const TOPICS: { id: string; label: string; icon: keyof typeof Ionicons.glyphMap }[] = [
+  { id: "trip", label: "Trip issue", icon: "navigate-outline" },
+  { id: "payment", label: "Payment", icon: "card-outline" },
+  { id: "package", label: "Lost / damaged item", icon: "cube-outline" },
+  { id: "safety", label: "Safety concern", icon: "shield-outline" },
+  { id: "rider", label: "Rider behaviour", icon: "person-outline" },
+  { id: "app", label: "App problem", icon: "phone-portrait-outline" },
+];
+
+export default function ReportScreen() {
   const router = useRouter();
-  const navigation = useNavigation<DrawerNavigationProp<any>>();
+  const { orderId } = useLocalSearchParams<{ orderId?: string }>();
   const { user } = useAuthStore();
-
+  const [topic, setTopic] = useState<string | null>(orderId ? "trip" : null);
   const [description, setDescription] = useState("");
   const [isLoading, setIsLoading] = useState(false);
 
-  const handleSubmit = async () => {
-    if (!description.trim()) {
-      Alert.alert("Error", "Please enter a description for your issue.");
-      return;
-    }
-
+  const submit = async () => {
+    if (!topic) return Alert.alert("Pick a topic", "Tell us what the issue is about.");
+    if (description.trim().length < 10) return Alert.alert("Add a few details", "Describe what happened so we can help.");
     try {
       setIsLoading(true);
+      const label = TOPICS.find((t) => t.id === topic)?.label;
       await createReport({
-        full_name: user?.first_name
-          ? `${user.first_name} ${user.last_name || ""}`.trim()
-          : "User",
-        email: user?.email || "No Email Provided",
-        description: description.trim(),
+        full_name: fullName(user, "User"),
+        email: user?.email || "No email provided",
+        description: `[${label}]${orderId ? ` Order ${orderId}:` : ""} ${description.trim()}`,
       });
-      Alert.alert("Success", "Your report has been sent successfully.", [
-        {
-          text: "OK",
-          onPress: () => {
-            setDescription("");
-            router.back();
-          },
-        },
+      Alert.alert("Report sent", "Thanks. Our support team will get back to you by email.", [
+        { text: "Done", onPress: () => router.back() },
       ]);
-    } catch (error: any) {
-      Alert.alert(
-        "Error",
-        error?.response?.data?.message ||
-          "Something went wrong. Please try again.",
-      );
+    } catch (e) {
+      Alert.alert("Couldn't send report", getErrorMessage(e));
     } finally {
       setIsLoading(false);
     }
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-white" edges={["top"]}>
-      {/* Header */}
-      <View className="flex-row items-center px-6 py-4">
-        <TouchableOpacity
-          onPress={() => navigation.openDrawer()}
-          className="p-1"
-        >
-          <Ionicons name="menu" size={28} color="black" />
-        </TouchableOpacity>
-        <Text className="flex-1 text-center text-xl font-heading-bold text-black mr-8">
-          Report an Issue
-        </Text>
-      </View>
-
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
-        className="flex-1"
-      >
-        <ScrollView className="flex-1 px-6 mt-6">
-          <View className="mb-6">
-            <Text
-              style={{ fontFamily: "NunitoSans_700Bold", fontSize: 16 }}
-              className="text-black mb-2"
-            >
-              Describe your issue
-            </Text>
-            <View className="border border-gray-100 rounded-2xl bg-white p-4 h-40">
-              <TextInput
-                placeholder="Enter Description"
-                placeholderTextColor="#9CA3AF"
-                multiline
-                textAlignVertical="top"
-                value={description}
-                onChangeText={setDescription}
-                editable={!isLoading}
-                className="font-body text-black text-base flex-1"
-              />
+    <Container
+      background="canvas"
+      contentContainerClassName="px-0"
+      footer={<Button title="Send report" onPress={submit} isLoading={isLoading} />}
+    >
+      <ScreenHeader leading={orderId ? "back" : "menu"} title="Help & report" subtitle="We usually reply within a few hours." large />
+      <View className="px-5">
+        {topic === "safety" && (
+          <Pressable onPress={() => Linking.openURL("tel:112")} className="mb-4 flex-row items-center rounded-2xl bg-danger p-4">
+            <Ionicons name="alert-circle" size={22} color="#fff" />
+            <View className="ml-3 flex-1">
+              <Text className="font-heading-bold text-[15px] text-white">In immediate danger?</Text>
+              <Text className="font-body text-[13px] text-white/90">Tap to call emergency services (112)</Text>
             </View>
-          </View>
-
-          <Button
-            title="Send Report"
-            isLoading={isLoading}
-            disabled={isLoading || !description.trim()}
-            className={`h-14 items-center justify-center rounded-2xl ${
-              !description.trim()
-                ? "bg-gray-300 border-gray-300"
-                : "bg-primary border-primary"
-            }`}
-            textStyle={{
-              fontSize: 16,
-              fontFamily: "NunitoSans_700Bold",
-              color: !description.trim() ? "#9CA3AF" : "white",
-            }}
-            onPress={handleSubmit}
-          />
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+          </Pressable>
+        )}
+        <Text className="mb-2.5 font-heading-bold text-[15px] text-ink">What’s it about?</Text>
+        <View className="-mx-1 mb-5 flex-row flex-wrap">
+          {TOPICS.map((t) => {
+            const active = topic === t.id;
+            return (
+              <Pressable key={t.id} onPress={() => setTopic(t.id)} className="w-1/2 p-1">
+                <View
+                  style={{ borderColor: active ? palette.ink : palette.line, borderWidth: active ? 2 : 1 }}
+                  className="flex-row items-center rounded-2xl bg-surface px-3.5 py-3.5"
+                >
+                  <Ionicons name={t.icon} size={18} color={active ? palette.ink : palette.muted} />
+                  <Text className="ml-2 flex-1 font-body-semibold text-[13px] text-ink" numberOfLines={1}>{t.label}</Text>
+                </View>
+              </Pressable>
+            );
+          })}
+        </View>
+        <Text className="mb-2.5 font-heading-bold text-[15px] text-ink">Tell us what happened</Text>
+        <TextInput
+          value={description}
+          onChangeText={setDescription}
+          placeholder="Include times, places and anything that helps us understand."
+          placeholderTextColor={palette.subtle}
+          multiline
+          textAlignVertical="top"
+          className="min-h-[160px] rounded-[18px] border border-line bg-surface p-4 font-body text-[15px] leading-[22px] text-ink"
+        />
+        {orderId && <Text className="mt-2 font-body text-xs text-muted">This report will be linked to your trip.</Text>}
+      </View>
+    </Container>
   );
 }

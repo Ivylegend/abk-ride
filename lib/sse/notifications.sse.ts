@@ -1,3 +1,4 @@
+import { sseUrl } from "../client";
 import EventSource from "react-native-sse";
 import { NotificationFull } from "../actions/notifications.actions";
 
@@ -23,7 +24,7 @@ export const connectNotificationsSSE = (
   token: string,
   onNotification: (notification: NotificationFull) => void,
 ) => {
-  const url = `https://api.prumpt.ng/sse/notifications?token=${token}`;
+  const url = sseUrl("/sse/notifications", { token });
 
   eventSource = new EventSource(url);
 

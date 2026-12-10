@@ -1,482 +1,272 @@
 import AppMap from "@/components/AppMap";
+import RatingSheet from "@/components/customer/rating-sheet";
+import { OtpSheet } from "@/components/rider/rider-panels";
+import Button from "@/components/ui/button";
+import { Avatar, Card, Divider, Stars, StatusPill } from "@/components/ui/primitives";
+import RouteTimeline from "@/components/ui/route-timeline";
+import ScreenHeader from "@/components/ui/screen-header";
+import { palette } from "@/constants/theme";
+import { useAdaptiveLayout } from "@/hooks/use-adaptive-layout";
+import { useRoute } from "@/hooks/use-route";
 import {
+  ASSIGNED_STATUSES,
   getOrderById,
+  isActiveStatus,
+  ON_TRIP_STATUSES,
   verifyDropoffOtpAndCompleted,
   verifyPickupOtpAndInTransit,
 } from "@/lib/actions/orders.actions";
 import { getErrorMessage } from "@/lib/client";
+import { formatKm } from "@/lib/geo";
+import {
+  dropoffOf,
+  fullName,
+  orderAmount,
+  pickupOf,
+  riderAccount,
+  riderProfile,
+  serviceOf,
+  STATUS_LABEL,
+  statusTone,
+} from "@/lib/order-helpers";
+import { getProduct, vehicleLabel } from "@/lib/vehicles";
 import { useUserType } from "@/store/use-user-type";
+import { formatDateTime, formatNaira, formatTime } from "@/utils/formatting";
 import { Ionicons } from "@expo/vector-icons";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Image } from "expo-image";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useState } from "react";
-import {
-  ActivityIndicator,
-  Alert,
-  KeyboardAvoidingView,
-  Linking,
-  Modal,
-  Platform,
-  RefreshControl,
-  ScrollView,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { ActivityIndicator, Alert, Linking, Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function OrderDetailsScreen() {
   const router = useRouter();
-  const { id } = useLocalSearchParams();
-  const { userType } = useUserType();
-  const isRider = userType === "rider";
+  const queryClient = useQueryClient();
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const isRider = useUserType((s) => s.userType === "rider");
+  const { contentMaxWidth } = useAdaptiveLayout();
+  const [otpKind, setOtpKind] = useState<"pickup" | "dropoff" | null>(null);
+  const [verifying, setVerifying] = useState(false);
+  const [rating, setRating] = useState(false);
 
-  const {
-    data: order,
-    isLoading,
-    refetch,
-    isRefetching,
-  } = useQuery({
+  const { data: order, isLoading, refetch, isRefetching } = useQuery({
     queryKey: ["order", id],
-    queryFn: () => getOrderById(id as string),
+    queryFn: () => getOrderById(id!),
     enabled: !!id,
   });
-
-  const queryClient = useQueryClient();
-  const [otpModalVisible, setOtpModalVisible] = useState(false);
-  const [otpValue, setOtpValue] = useState<string[]>(["", "", "", "", "", ""]);
-  const [isVerifying, setIsVerifying] = useState(false);
-  const otpInputs = React.useRef<(TextInput | null)[]>([]);
+  const pickup = order ? pickupOf(order) : null;
+  const dropoff = order ? dropoffOf(order) : null;
+  const route = useRoute(pickup, dropoff);
 
   if (isLoading) {
     return (
-      <SafeAreaView className="flex-1 bg-white items-center justify-center">
-        <ActivityIndicator size="large" color="#3DC75A" />
+      <SafeAreaView className="flex-1 items-center justify-center bg-canvas">
+        <ActivityIndicator color={palette.brand} />
       </SafeAreaView>
     );
   }
-
   if (!order) {
     return (
-      <SafeAreaView className="flex-1 bg-white items-center justify-center">
-        <Text className="text-gray-500 font-body">Order not found</Text>
-        <TouchableOpacity onPress={() => router.back()} className="mt-4">
-          <Text className="text-primary font-body-bold">Go Back</Text>
-        </TouchableOpacity>
+      <SafeAreaView className="flex-1 bg-canvas">
+        <ScreenHeader title="Trip" />
+        <Text className="mt-16 text-center font-body text-muted">We couldn’t find this trip.</Text>
       </SafeAreaView>
     );
   }
 
-  const isOngoing = [
-    "searching",
-    "rider_assigned",
-    "accepted",
-    "picked_up",
-    "in_transit",
-  ].includes(order.status);
+  const service = serviceOf(order);
+  const isRide = service === "ride";
+  const active = isActiveStatus(order.status);
+  const product = getProduct(order.product_id);
+  const riderAcc = riderAccount(order.rider);
+  const riderProf = riderProfile(order.rider);
+  const other = isRider ? order.customer : riderAcc;
+  const phone = isRider ? order.customer?.phone_number || order.recipient_phone : riderAcc?.phone_number;
+  const amount = orderAmount(order);
+  const fee = Number(order.delivery_fee || 0);
+  const canVerify = isRider && !isRide && (ASSIGNED_STATUSES.includes(order.status) || ON_TRIP_STATUSES.includes(order.status));
 
-  // Dynamic Profile Image (other person)
-  const otherUserImage = isRider
-    ? order.customer?.image?.url
-    : order.rider && "account" in order.rider
-      ? order.rider.account.image?.url
-      : (order.rider as any)?.image?.url;
-
-  const handleCall = () => {
-    const phoneNumber = isRider
-      ? order.recipient_phone
-      : order.rider && "account" in order.rider
-        ? order.rider.account.phone_number
-        : (order.rider as any)?.phone_number;
-    if (phoneNumber) {
-      Linking.openURL(`tel:${phoneNumber}`);
-    } else {
-      Alert.alert("Error", "Phone number not available");
-    }
-  };
-
-  const handleVerifyOTP = async () => {
-    const fullOtp = otpValue.join("");
-    if (!order || fullOtp.length < 6) {
-      Alert.alert("Error", "Please enter the full 6-digit code.");
-      return;
-    }
-
+  const verify = async (code: string) => {
+    if (!otpKind) return false;
     try {
-      setIsVerifying(true);
-      const isPickup =
-        order.status === "accepted" || order.status === "rider_assigned";
-
-      if (isPickup) {
-        await verifyPickupOtpAndInTransit(order.id, fullOtp);
-        Alert.alert("Success", "Pickup verified! The order is now in transit.");
-      } else {
-        await verifyDropoffOtpAndCompleted(order.id, fullOtp);
-        Alert.alert("Success", "Delivery completed successfully!");
-      }
-
-      // Invalidate all order-related queries
+      setVerifying(true);
+      if (otpKind === "pickup") await verifyPickupOtpAndInTransit(order.id, code);
+      else await verifyDropoffOtpAndCompleted(order.id, code);
       queryClient.invalidateQueries({ queryKey: ["order"] });
       queryClient.invalidateQueries({ queryKey: ["orders"] });
       queryClient.invalidateQueries({ queryKey: ["riderProfile"] });
-
-      setOtpModalVisible(false);
-      setOtpValue(["", "", "", "", "", ""]);
-    } catch (error) {
-      Alert.alert(
-        "Verification Error",
-        getErrorMessage(error) || "Failed to verify code",
-      );
+      setOtpKind(null);
+      return true;
+    } catch (e) {
+      Alert.alert("Code not accepted", getErrorMessage(e));
+      return false;
     } finally {
-      setIsVerifying(false);
+      setVerifying(false);
     }
   };
 
-  const handleOtpChange = (text: string, index: number) => {
-    const newOtp = [...otpValue];
-    newOtp[index] = text.slice(-1);
-    setOtpValue(newOtp);
-
-    if (text && index < 5) {
-      otpInputs.current[index + 1]?.focus();
-    }
-  };
-
-  const handleOtpKeyPress = (e: any, index: number) => {
-    if (e.nativeEvent.key === "Backspace" && !otpValue[index] && index > 0) {
-      otpInputs.current[index - 1]?.focus();
-    }
-  };
-
-  const markers = [
-    {
-      id: "pickup",
-      coordinate: {
-        latitude: parseFloat(order.pickup_lat),
-        longitude: parseFloat(order.pickup_lng),
-      },
-      title: "Pickup",
-      pinColor: "blue",
-    },
-    {
-      id: "dropoff",
-      coordinate: {
-        latitude: parseFloat(order.dropoff_lat),
-        longitude: parseFloat(order.dropoff_lng),
-      },
-      title: "Delivery",
-      pinColor: "green",
-    },
+  const timeline = [
+    { label: "Requested", at: order.requested_at || order.created_at },
+    { label: isRide ? "Rider assigned" : "Courier assigned", at: order.accepted_at },
+    { label: isRide ? "Trip started" : "Picked up", at: order.picked_up_at },
+    { label: order.status === "cancelled" ? "Cancelled" : isRide ? "Arrived" : "Delivered", at: order.cancelled_at || order.delivered_at },
   ];
 
-  const initialRegion = {
-    latitude:
-      (parseFloat(order.pickup_lat) + parseFloat(order.dropoff_lat)) / 2,
-    longitude:
-      (parseFloat(order.pickup_lng) + parseFloat(order.dropoff_lng)) / 2,
-    latitudeDelta:
-      Math.abs(parseFloat(order.pickup_lat) - parseFloat(order.dropoff_lat)) *
-      2,
-    longitudeDelta:
-      Math.abs(parseFloat(order.pickup_lng) - parseFloat(order.dropoff_lng)) *
-      2,
-  };
-
   return (
-    <SafeAreaView className="flex-1 bg-white" edges={["top"]}>
-      {/* Header */}
-      <View className="flex-row items-center px-6 py-4">
-        <TouchableOpacity
-          onPress={() => router.push("/history")}
-          className="p-1"
+    <SafeAreaView edges={["top"]} className="flex-1 bg-canvas">
+      <View style={{ maxWidth: contentMaxWidth, width: "100%", alignSelf: "center" }} className="flex-1">
+        <ScreenHeader title={isRide ? "Ride details" : "Delivery details"} subtitle={formatDateTime(order.created_at)} />
+        <ScrollView
+          contentContainerStyle={{ padding: 20, paddingBottom: 48 }}
+          refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={() => void refetch()} tintColor={palette.brand} />}
         >
-          <Ionicons name="chevron-back" size={28} color="black" />
-        </TouchableOpacity>
-        <View className="flex-1 items-center">
-          <Text
-            className="text-xl font-heading-bold text-black text-center"
-            numberOfLines={1}
-          >
-            {isOngoing ? "Ongoing Delivery" : "Order Summary"}
-          </Text>
-          <Text className="text-xs font-body text-gray-500">
-            {new Date(order.created_at).toLocaleDateString("en-GB", {
-              day: "numeric",
-              month: "short",
-              year: "numeric",
-            })}
-          </Text>
-        </View>
-        <View className="h-10 w-10 rounded-full overflow-hidden bg-gray-100 items-center justify-center">
-          {otherUserImage ? (
-            <Image
-              source={otherUserImage}
-              style={{ width: "100%", height: "100%" }}
+          {/* Map */}
+          <View className="mb-4 h-[200px] overflow-hidden rounded-[22px] border border-line">
+            <AppMap
+              pickup={pickup ? { coordinate: pickup } : null}
+              dropoff={dropoff ? { coordinate: dropoff } : null}
+              route={route.isRoad ? route.coordinates : undefined}
+              approach={route.isRoad ? undefined : route.coordinates}
+              fitKey={`${order.id}-${route.isRoad}`}
+              edgePadding={{ top: 40, bottom: 40, left: 40, right: 40 }}
+              scrollEnabled={false}
+              zoomEnabled={false}
+              pointerEvents="none"
             />
-          ) : (
-            <Ionicons name="person" size={24} color="#D1D5DB" />
+          </View>
+
+          <View className="mb-4 flex-row items-center justify-between">
+            <View>
+              <Text className="font-heading-extrabold text-[24px] text-ink">{amount ? formatNaira(amount) : "—"}</Text>
+              <Text className="mt-0.5 font-body text-[13px] text-muted">
+                {product?.title ?? (isRide ? "Ride" : "Delivery")}
+                {route.distanceKm ? ` · ${formatKm(order.distance_km ?? route.distanceKm)}` : ""}
+              </Text>
+            </View>
+            <StatusPill label={STATUS_LABEL[order.status]?.toUpperCase() ?? order.status} tone={statusTone(order.status)} dot={active} />
+          </View>
+
+          {/* Customer-side pickup code for courier orders */}
+          {!isRider && !isRide && ASSIGNED_STATUSES.includes(order.status) && order.pickup_otp && (
+            <Card className="mb-4 flex-row items-center">
+              <View className="flex-1">
+                <Text className="font-body text-xs uppercase tracking-wider text-muted">Pickup code</Text>
+                <Text className="mt-1 font-heading-black text-[28px] tracking-[6px] text-ink">{order.pickup_otp}</Text>
+              </View>
+              <Ionicons name="key-outline" size={26} color={palette.brand} />
+            </Card>
           )}
-        </View>
+
+          {active && !isRider && (
+            <Button title="Track live" icon="navigate" onPress={() => router.push({ pathname: "/history/track", params: { id: order.id } })} className="mb-4" />
+          )}
+          {canVerify && (
+            <Button
+              title={ON_TRIP_STATUSES.includes(order.status) ? "Enter drop-off code" : "Confirm pickup code"}
+              icon="keypad"
+              variant="dark"
+              onPress={() => setOtpKind(ON_TRIP_STATUSES.includes(order.status) ? "dropoff" : "pickup")}
+              className="mb-4"
+            />
+          )}
+
+          {/* Person */}
+          {other && (
+            <Card className="mb-4">
+              <View className="flex-row items-center">
+                <Avatar uri={other.image?.url} name={fullName(other)} size={48} />
+                <View className="ml-3 flex-1">
+                  <Text className="font-heading-bold text-[16px] text-ink">{fullName(other)}</Text>
+                  {!isRider && riderProf ? (
+                    <Text className="mt-0.5 font-body text-xs text-muted">
+                      {[riderProf.vehicle_color, riderProf.vehicle_brand, riderProf.vehicle_model].filter(Boolean).join(" ") || vehicleLabel(riderProf.vehicle_type)}
+                      {riderProf.plate_number ? ` · ${riderProf.plate_number}` : ""}
+                    </Text>
+                  ) : (
+                    <Text className="mt-0.5 font-body text-xs text-muted">{isRider ? (isRide ? "Passenger" : "Sender") : "Rider"}</Text>
+                  )}
+                  {!isRider && riderProf?.avg_rating ? <View className="mt-1"><Stars value={riderProf.avg_rating} size={11} /></View> : null}
+                </View>
+                {active && (
+                  <>
+                    <Pressable onPress={() => router.push(`/chat/${order.id}`)} className="mr-2 h-11 w-11 items-center justify-center rounded-full bg-canvas" accessibilityLabel="Message">
+                      <Ionicons name="chatbubble-ellipses" size={19} color={palette.ink} />
+                    </Pressable>
+                    <Pressable onPress={() => phone && Linking.openURL(`tel:${phone}`)} className="h-11 w-11 items-center justify-center rounded-full bg-brand" accessibilityLabel="Call">
+                      <Ionicons name="call" size={19} color="#fff" />
+                    </Pressable>
+                  </>
+                )}
+              </View>
+            </Card>
+          )}
+
+          <Card className="mb-4">
+            <RouteTimeline
+              pickup={{ label: "Pickup", address: order.pickup_address }}
+              dropoff={{ label: isRide ? "Destination" : "Drop-off", address: order.dropoff_address }}
+            />
+            {!isRide && (
+              <>
+                <Divider className="my-3" />
+                <Text className="font-body text-xs uppercase tracking-wider text-muted">Receiver</Text>
+                <Text className="mt-1 font-body-semibold text-[15px] text-ink">{order.recipient_name || order.recipient_phone}</Text>
+                {order.recipient_name ? <Text className="font-body text-[13px] text-muted">{order.recipient_phone}</Text> : null}
+                {order.package_note ? <Text className="mt-2 font-body text-[13px] text-ink-2">“{order.package_note}”</Text> : null}
+              </>
+            )}
+          </Card>
+
+          <Card className="mb-4">
+            <Text className="mb-3 font-heading-bold text-[15px] text-ink">Timeline</Text>
+            {timeline.map((t, i) => (
+              <View key={t.label} className="flex-row items-center py-1.5">
+                <View className={`mr-3 h-2.5 w-2.5 rounded-full ${t.at ? "bg-brand" : "bg-line-strong"}`} />
+                <Text className={`flex-1 font-body text-sm ${t.at ? "text-ink" : "text-subtle"}`}>{t.label}</Text>
+                <Text className="font-body text-xs text-muted">{t.at ? formatTime(t.at) : "—"}</Text>
+              </View>
+            ))}
+          </Card>
+
+          <Card>
+            <Text className="mb-3 font-heading-bold text-[15px] text-ink">Payment</Text>
+            <Row label={isRide ? "Trip fare" : "Delivery fee"} value={formatNaira(fee || amount)} />
+            {amount > fee && fee > 0 && <Row label="Service & fees" value={formatNaira(amount - fee)} />}
+            <Divider className="my-2" />
+            <Row label="Total" value={formatNaira(amount)} bold />
+            <View className="mt-3 flex-row items-center">
+              <Ionicons name={order.payment_method === "paystack" ? "card-outline" : "cash-outline"} size={16} color={palette.muted} />
+              <Text className="ml-2 flex-1 font-body text-[13px] text-muted">
+                {order.payment_method === "paystack" ? "Paid in app" : order.payment_method === "cash_on_delivery" ? "Cash" : "Not selected"}
+              </Text>
+              <StatusPill label={order.payment_status.toUpperCase()} tone={order.payment_status === "paid" ? "brand" : order.payment_status === "failed" ? "danger" : "neutral"} />
+            </View>
+          </Card>
+
+          {!isRider && order.status === "delivered" && !order.rating && (
+            <Button title="Rate this trip" icon="star" variant="soft" onPress={() => setRating(true)} className="mt-4" />
+          )}
+          <Button title="Get help with this trip" variant="ghost" icon="help-buoy-outline" onPress={() => router.push({ pathname: "/report", params: { orderId: order.id } })} className="mt-2" />
+        </ScrollView>
       </View>
 
-      <ScrollView
-        className="flex-1"
-        refreshControl={
-          <RefreshControl
-            refreshing={isRefetching}
-            onRefresh={refetch}
-            tintColor="#3DC75A"
-          />
-        }
-      >
-        {/* Real Map */}
-        <View className="mx-6 h-48 bg-gray-100 rounded-3xl overflow-hidden mt-4">
-          <AppMap
-            markers={markers}
-            routeCoordinates={markers.map((m) => m.coordinate)}
-            initialRegion={initialRegion}
-            scrollEnabled={false}
-            zoomEnabled={false}
-          />
-        </View>
-
-        {/* Locations */}
-        <View className="px-6 mt-8">
-          <View className="flex-row">
-            <View className="items-center mr-4 pt-1">
-              <View className="h-4 w-4 rounded-full bg-blue-700 border-2 border-white shadow-sm" />
-              <View className="w-[1px] h-10 border-l border-dashed border-gray-400 my-1" />
-              <View className="h-4 w-4 rounded-full bg-oliveGreen border-2 border-white shadow-sm" />
-            </View>
-            <View className="flex-1">
-              <View className="flex-row justify-between mb-8">
-                <Text
-                  className="text-lg font-body-semibold text-black flex-1 mr-2"
-                  numberOfLines={2}
-                >
-                  {order.pickup_address}
-                </Text>
-                <Text className="text-sm font-body text-gray-400">
-                  {new Date(order.created_at).toLocaleTimeString([], {
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  })}
-                </Text>
-              </View>
-              <View className="flex-row justify-between items-center">
-                <Text
-                  className="text-lg font-body-semibold text-black flex-1 mr-2"
-                  numberOfLines={2}
-                >
-                  {order.dropoff_address}
-                </Text>
-                <View className="items-end">
-                  <Text className="text-sm font-body text-gray-400">
-                    {order.delivered_at
-                      ? new Date(order.delivered_at).toLocaleTimeString([], {
-                          hour: "2-digit",
-                          minute: "2-digit",
-                        })
-                      : "--:--"}
-                  </Text>
-                  {isOngoing && (
-                    <View className="bg-[#A7EB0733] px-3 py-1 rounded-full mt-2">
-                      <Text className="text-[10px] text-[#5D8200] font-body-bold">
-                        {order.status.charAt(0).toUpperCase() +
-                          order.status.slice(1).replace(/_/g, " ")}
-                      </Text>
-                    </View>
-                  )}
-                </View>
-              </View>
-            </View>
-          </View>
-        </View>
-
-        <View className="h-[1px] bg-gray-50 mt-10 mx-6" />
-
-        {/* Payment */}
-        <View className="px-6 mt-6">
-          <Text className="text-xl font-heading-bold text-black mb-4">
-            Payment{" "}
-            {order.payment_method
-              ? `(${order.payment_method.replace(/_/g, " ")})`
-              : ""}
-          </Text>
-          <View className="flex-row justify-between mb-4">
-            <Text className="text-sm font-body text-gray-500">
-              Delivery Fee
-            </Text>
-            <Text className="text-sm font-body-semibold text-black">
-              N{Number(order.delivery_fee || 0).toLocaleString()}
-            </Text>
-          </View>
-          <View className="flex-row justify-between">
-            <Text className="text-lg font-heading-bold text-black">Total</Text>
-            <Text className="text-lg font-heading-bold text-black">
-              N
-              {Number(
-                order.total_amount || order.delivery_fee || 0,
-              ).toLocaleString()}
-            </Text>
-          </View>
-        </View>
-
-        {/* Actions */}
-        <View className="px-6 mt-12 mb-8">
-          {isOngoing ? (
-            <>
-              <TouchableOpacity
-                onPress={handleCall}
-                className="h-16 bg-gray-50 rounded-2xl items-center justify-center mb-4"
-              >
-                <Text className="text-black font-heading-bold text-lg">
-                  {isRider ? "Call Receiver" : "Call Rider"}
-                </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                onPress={() =>
-                  router.push({
-                    pathname: "/history/track",
-                    params: { orderId: order.id },
-                  })
-                }
-                className="h-16 bg-gray-50 rounded-2xl items-center justify-center mb-4"
-              >
-                <Text className="text-black font-heading-bold text-lg">
-                  Track Order
-                </Text>
-              </TouchableOpacity>
-              {isRider &&
-                [
-                  "accepted",
-                  "rider_assigned",
-                  "in_transit",
-                  "picked_up",
-                ].includes(order.status) && (
-                  <TouchableOpacity
-                    onPress={() => setOtpModalVisible(true)}
-                    className="h-16 bg-primary rounded-2xl items-center justify-center"
-                  >
-                    <Text className="text-white font-heading-bold text-lg">
-                      {["accepted", "rider_assigned"].includes(order.status)
-                        ? "Verify Pickup"
-                        : "Verify Dropoff"}
-                    </Text>
-                  </TouchableOpacity>
-                )}
-            </>
-          ) : (
-            <>
-              {/* <TouchableOpacity className="h-16 bg-gray-50 rounded-2xl items-center justify-center mb-4">
-                <Text className="text-black font-heading-bold text-lg">
-                  Rebook
-                </Text>
-              </TouchableOpacity> */}
-              <TouchableOpacity className="h-16 bg-gray-50 rounded-2xl items-center justify-center">
-                <Text className="text-black font-heading-bold text-lg">
-                  Give a Review
-                </Text>
-              </TouchableOpacity>
-            </>
-          )}
-        </View>
-      </ScrollView>
-
-      <Modal
-        visible={otpModalVisible}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setOtpModalVisible(false)}
-      >
-        <KeyboardAvoidingView
-          behavior={Platform.OS === "ios" ? "padding" : "height"}
-          className="flex-1"
-        >
-          <View
-            style={{
-              flex: 1,
-              backgroundColor: "rgba(0,0,0,0.5)",
-              justifyContent: "flex-end",
-            }}
-          >
-            <View className="bg-white rounded-t-[40px] px-8 pt-8 pb-12 shadow-2xl">
-              <View className="items-center mb-8">
-                <View className="w-12 h-1.5 bg-gray-200 rounded-full mb-6" />
-                <Text className="text-2xl font-heading-bold text-black mb-2 text-center">
-                  {["accepted", "rider_assigned"].includes(order.status)
-                    ? "Confirm Pickup"
-                    : "Confirm Delivery"}
-                </Text>
-                <Text className="text-gray-500 font-body text-center mb-10 px-4">
-                  {["accepted", "rider_assigned"].includes(order.status)
-                    ? "Enter the 6-digit security code from the sender to verify pickup."
-                    : "Enter the 6-digit security code from the receiver to complete this delivery."}
-                </Text>
-
-                <View className="flex-row justify-between w-full mb-10">
-                  {otpValue.map((digit: string, index: number) => (
-                    <View
-                      key={index}
-                      className={`w-14 h-16 border-2 rounded-2xl items-center justify-center bg-gray-50 ${
-                        digit ? "border-primary" : "border-gray-100"
-                      }`}
-                    >
-                      <TextInput
-                        ref={(el) => {
-                          otpInputs.current[index] = el;
-                        }}
-                        value={digit}
-                        onChangeText={(text: string) =>
-                          handleOtpChange(text, index)
-                        }
-                        onKeyPress={(e: any) => handleOtpKeyPress(e, index)}
-                        keyboardType="number-pad"
-                        maxLength={1}
-                        className="text-2xl font-heading-bold text-black text-center w-full"
-                        autoFocus={index === 0}
-                      />
-                    </View>
-                  ))}
-                </View>
-
-                <View className="flex-row w-full gap-4">
-                  <TouchableOpacity
-                    onPress={() => {
-                      setOtpModalVisible(false);
-                      setOtpValue(["", "", "", "", "", ""]);
-                    }}
-                    className="flex-1 h-16 border-2 border-gray-100 rounded-2xl items-center justify-center"
-                  >
-                    <Text className="text-gray-400 font-heading-bold text-lg">
-                      Cancel
-                    </Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    onPress={handleVerifyOTP}
-                    disabled={otpValue.some((d: string) => !d) || isVerifying}
-                    className={`flex-[2] h-16 rounded-2xl items-center justify-center ${
-                      otpValue.every((d: string) => d)
-                        ? "bg-primary"
-                        : "bg-gray-200"
-                    }`}
-                  >
-                    {isVerifying ? (
-                      <ActivityIndicator color="white" />
-                    ) : (
-                      <Text className="text-white font-heading-bold text-lg">
-                        Finish
-                      </Text>
-                    )}
-                  </TouchableOpacity>
-                </View>
-              </View>
-            </View>
-          </View>
-        </KeyboardAvoidingView>
-      </Modal>
+      <OtpSheet visible={!!otpKind} kind={otpKind ?? "pickup"} loading={verifying} onClose={() => setOtpKind(null)} onSubmit={verify} />
+      <RatingSheet
+        orderId={rating ? order.id : null}
+        onDone={() => {
+          setRating(false);
+          refetch();
+        }}
+      />
     </SafeAreaView>
+  );
+}
+
+function Row({ label, value, bold }: { label: string; value: string; bold?: boolean }) {
+  return (
+    <View className="flex-row items-center justify-between py-1">
+      <Text className={`font-body text-sm ${bold ? "font-body-bold text-ink" : "text-muted"}`}>{label}</Text>
+      <Text className={`text-sm text-ink ${bold ? "font-heading-extrabold" : "font-body-semibold"}`}>{value}</Text>
+    </View>
   );
 }

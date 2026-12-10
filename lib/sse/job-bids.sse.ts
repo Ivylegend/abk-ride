@@ -1,3 +1,4 @@
+import { sseUrl } from "../client";
 import EventSource from "react-native-sse";
 import { JobBidResponse } from "../actions/job-bids.actions";
 import { OrderRead } from "../actions/orders.actions";
@@ -12,7 +13,7 @@ export const connectJobBidsSSE = (
   onJobBidUpdate: (bid: JobBidResponse) => void,
   onBidAccepted?: (order: OrderRead) => void,
 ) => {
-  const url = `https://api.prumpt.ng/sse/job_bids?token=${token}`;
+  const url = sseUrl("/sse/job_bids", { token });
 
   jobBidEventSource = new EventSource(url);
 

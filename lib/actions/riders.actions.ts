@@ -6,7 +6,11 @@ import { CurrentUser } from "./auth.actions";
 
 export type KYCStatus = "pending" | "verified" | "rejected";
 
-export type VehicleType = "bicycle" | "motorcycle";
+/**
+ * Rider vehicle types. "bicycle" is kept only so older profiles still parse;
+ * onboarding offers car, tricycle and motorcycle.
+ */
+export type VehicleType = "car" | "tricycle" | "motorcycle" | "bicycle";
 
 export interface RiderDetail {
   id: string;
@@ -34,12 +38,12 @@ export interface RiderDetail {
   is_available: boolean;
   current_lat: number | null;
   current_lng: number | null;
-  vehicle_image: {
+  vehicle_image?: {
     id: number;
     key: string;
     alt_text: string;
     url: string;
-  };
+  } | null;
   created_at: string;
   updated_at: string;
 }
@@ -49,6 +53,10 @@ export interface RiderCreate {
   nin: string | null;
   settlement_bank: string;
   account_number: string;
+  plate_number?: string | null;
+  vehicle_brand?: string;
+  vehicle_model?: string;
+  vehicle_color?: string;
 }
 
 export interface RiderUpdate {
@@ -66,6 +74,7 @@ export interface RiderLocationUpdate {
   is_available: boolean | null;
   current_lat: number | null;
   current_lng: number | null;
+  heading?: number | null;
 }
 
 export interface RiderRead {
@@ -81,9 +90,23 @@ export interface RiderRead {
   is_available: boolean;
   current_lat: number | null;
   current_lng: number | null;
+  /** Optional heading in degrees, if the backend relays it. */
+  heading?: number | null;
+  vehicle_image?: { url: string } | null;
   created_at: string;
   updated_at: string;
 }
+
+/** Rider profile is complete enough to start taking jobs. */
+export const isRiderProfileComplete = (p?: Partial<RiderDetail> | null) =>
+  !!p &&
+  !!p.nin &&
+  !!p.settlement_bank &&
+  !!p.account_number &&
+  !!p.plate_number &&
+  !!p.vehicle_brand &&
+  !!p.vehicle_model &&
+  !!p.vehicle_color;
 
 // get rider profile
 export const getMyRiderProfile = async (): Promise<RiderDetail> => {

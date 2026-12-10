@@ -1,45 +1,58 @@
 import EventSource from "react-native-sse";
+import { sseUrl } from "../client";
 import { RiderRead } from "../actions/riders.actions";
 
-let riderEventSource: EventSource | null = null;
+// SSE endpoint for live rider location on a given order. Requires token and
+// order_id. Caller must be the order's customer or assigned rider.
+// GET /sse/rider_location?token={jwt_token}&order_id={order_id}
 
-// SSE endpoint for live rider location on a given order. Requires token and order_id. Caller must be the order's customer or assigned rider.
-// Example: GET /sse/rider_location?token={jwt_token}&order_id={order_id}
+/**
+ * Subscribe to a rider's live location for one order. Returns an unsubscribe
+ * function. Multiple orders can be tracked at once (e.g. a customer with a
+ * ride and a parcel in flight).
+ */
+export const subscribeRiderLocation = (
+  token: string,
+  orderId: string,
+  onRiderUpdate: (rider: RiderRead) => void,
+) => {
+  const source = new EventSource(sseUrl("/sse/rider_location", { token, order_id: orderId }));
+
+  const handle = (event: any) => {
+    if (!event?.data) return;
+    try {
+      onRiderUpdate(JSON.parse(event.data) as RiderRead);
+    } catch (err) {
+      console.warn("Rider location SSE: parse error", err);
+    }
+  };
+
+  source.addEventListener("rider_update" as any, handle);
+  source.addEventListener("message" as any, handle);
+  source.addEventListener("error" as any, (error: any) => {
+    console.log("Rider location SSE error", error?.message ?? error);
+  });
+
+  return () => {
+    source.removeAllEventListeners();
+    source.close();
+  };
+};
+
+// Back-compat wrappers ----------------------------------------------------
+
+let legacyUnsubscribe: (() => void) | null = null;
 
 export const connectRidersSSE = (
   token: string,
   orderId: string,
   onRiderUpdate: (rider: RiderRead) => void,
 ) => {
-  const url = `https://api.prumpt.ng/sse/rider_location?token=${token}&order_id=${orderId}`;
-
-  riderEventSource = new EventSource(url);
-
-  riderEventSource.addEventListener("open", () => {
-    console.log("Riders SSE connected");
-  });
-
-  riderEventSource.addEventListener("rider_update" as any, (event: any) => {
-    try {
-      const data: RiderRead = JSON.parse(event.data);
-      onRiderUpdate(data);
-    } catch (err) {
-      console.error("Rider parse error", err);
-    }
-  });
-
-  riderEventSource.addEventListener("heartbeat" as any, () => {
-    console.log("Riders heartbeat");
-  });
-
-  riderEventSource.addEventListener("error" as any, (error: any) => {
-    console.log("Riders SSE error", error);
-  });
-
-  return riderEventSource;
+  legacyUnsubscribe?.();
+  legacyUnsubscribe = subscribeRiderLocation(token, orderId, onRiderUpdate);
 };
 
 export const disconnectRidersSSE = () => {
-  riderEventSource?.close();
-  riderEventSource = null;
+  legacyUnsubscribe?.();
+  legacyUnsubscribe = null;
 };

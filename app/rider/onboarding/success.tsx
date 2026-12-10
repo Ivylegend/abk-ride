@@ -1,50 +1,53 @@
 import Button from "@/components/ui/button";
 import Container from "@/components/ui/container";
+import { VehicleSide } from "@/components/vehicles/vehicle-art";
+import { palette } from "@/constants/theme";
+import { artForVehicleType } from "@/lib/vehicles";
+import { useRiderOnboarding } from "@/store/use-rider-onboarding";
 import { useUserType } from "@/store/use-user-type";
-import { Ionicons } from "@expo/vector-icons";
+import * as Haptics from "expo-haptics";
 import { useRouter } from "expo-router";
-import React from "react";
+import React, { useEffect } from "react";
 import { Text, View } from "react-native";
+import Animated, { FadeInDown, ZoomIn } from "react-native-reanimated";
 
 export default function SuccessScreen() {
   const router = useRouter();
-  const { toggleUserType } = useUserType();
+  const { data, resetData } = useRiderOnboarding();
+  const { setUserType, setIntendedRole } = useUserType();
+  const art = artForVehicleType(data.vehicleType);
 
-  const handleStartRiding = () => {
-    // 1. In a real app, we would update the user's role in the DB/Store
-    // 2. Switch the active UI mode to 'rider'
-    toggleUserType();
-    // 3. Return to the main screen
+  useEffect(() => {
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+  }, []);
+
+  const finish = () => {
+    setUserType("rider");
+    setIntendedRole(null);
+    resetData();
     router.replace("/(drawer)");
   };
 
   return (
-    <Container contentContainerClassName="flex-1 items-center justify-center bg-white px-8">
-      <View className="mb-10 items-center justify-center">
-        <View className="w-48 h-48 rounded-full bg-[#838B161A] items-center justify-center">
-          <View className="w-36 h-36 rounded-full bg-[#838B16] items-center justify-center">
-            <Ionicons name="checkmark" size={80} color="white" />
+    <Container footer={<Button title="Start driving" iconRight="arrow-forward" onPress={finish} />}>
+      <View className="flex-1 items-center justify-center">
+        <Animated.View
+          entering={ZoomIn.springify()}
+          style={{ backgroundColor: palette.brandSoft }}
+          className="mb-8 h-44 w-44 items-center justify-center rounded-full"
+        >
+          <View style={{ width: 132, height: 76 }}>
+            <VehicleSide art={art} />
           </View>
-        </View>
-      </View>
-
-      <Text
-        className="text-2xl font-heading-bold text-gray-900 mb-2 text-center"
-        style={{ fontFamily: "NunitoSans_700Bold" }}
-      >
-        Congratulations
-      </Text>
-
-      <Text className="text-gray-500 text-center font-body text-base mb-12">
-        Your Rider verification is{"\n"}successful
-      </Text>
-
-      <View className="w-full">
-        <Button
-          title="Start Riding"
-          onPress={handleStartRiding}
-          textStyle={{ fontSize: 16, fontFamily: "NunitoSans_700Bold" }}
-        />
+        </Animated.View>
+        <Animated.Text entering={FadeInDown.delay(150)} className="text-center font-heading-extrabold text-[28px] text-ink">
+          You’re approved!
+        </Animated.Text>
+        <Animated.View entering={FadeInDown.delay(250)}>
+          <Text className="mt-2 px-6 text-center font-body text-[15px] leading-[22px] text-muted">
+            Go online from the home screen to start receiving ride and delivery requests near you.
+          </Text>
+        </Animated.View>
       </View>
     </Container>
   );
