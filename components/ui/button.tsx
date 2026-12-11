@@ -1,7 +1,7 @@
 import { palette, shadows } from "@/constants/theme";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
-import React from "react";
+import React, { useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -81,20 +81,25 @@ const Button = ({
   const s = SIZES[size];
   const inactive = disabled || isLoading;
 
+  const [pressed, setPressed] = useState(false);
   const handlePress = () => {
     if (haptic) Haptics.selectionAsync().catch(() => {});
     onPress?.();
   };
 
+  // NOTE: NativeWind drops a Pressable's function-style when className is set,
+  // so layout classes go on a wrapper View and visuals use a plain style array.
   return (
+    <View className={className} style={style}>
     <Pressable
       onPress={handlePress}
+      onPressIn={() => setPressed(true)}
+      onPressOut={() => setPressed(false)}
       disabled={inactive}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? title}
       accessibilityState={{ disabled: inactive, busy: isLoading }}
-      className={className}
-      style={({ pressed }) => [
+      style={[
         {
           height: s.height,
           paddingHorizontal: s.px,
@@ -109,7 +114,6 @@ const Button = ({
           transform: [{ scale: pressed ? 0.985 : 1 }],
         },
         v.shadow && !inactive ? shadows.sm : null,
-        style,
       ]}
     >
       {isLoading ? (
@@ -153,6 +157,7 @@ const Button = ({
         )
       )}
     </Pressable>
+    </View>
   );
 };
 

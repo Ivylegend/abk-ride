@@ -20,6 +20,11 @@ interface ContainerProps {
   footer?: React.ReactNode;
   edges?: Edge[];
   background?: "surface" | "canvas";
+  /**
+   * Drop the default side padding (for screens with a ScreenHeader that lay out
+   * their own 20pt gutter). The footer then uses the same 20pt gutter.
+   */
+  flush?: boolean;
 }
 
 /**
@@ -35,6 +40,7 @@ const Container = ({
   footer,
   edges = ["top", "bottom"],
   background = "surface",
+  flush = false,
 }: ContainerProps) => {
   const { contentMaxWidth } = useAdaptiveLayout();
   const column = {
@@ -44,7 +50,7 @@ const Container = ({
   };
 
   const content = (
-    <View style={column} className={`flex-1 px-6 ${contentContainerClassName}`}>
+    <View style={column} className={`flex-1 ${flush ? "" : "px-6"} ${contentContainerClassName}`}>
       {children}
     </View>
   );
@@ -72,7 +78,7 @@ const Container = ({
           content
         )}
         {footer && (
-          <View style={column} className="px-6 pb-2 pt-3">
+          <View style={column} className={`${flush ? "px-5" : "px-6"} pb-2 pt-3`}>
             {footer}
           </View>
         )}

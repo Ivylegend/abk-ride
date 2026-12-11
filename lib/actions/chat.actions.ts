@@ -2,7 +2,7 @@
 // Contract documented in docs/ride-courier-endpoints.md. Until the backend
 // ships these routes the chat screen falls back to call / SMS.
 
-import EventSource from "react-native-sse";
+import { createEventSource } from "@/lib/mock/event-source";
 import { apiClient, sseUrl } from "../client";
 
 export interface ChatMessage {
@@ -38,7 +38,7 @@ export const subscribeOrderChat = (
   orderId: string,
   onMessage: (m: ChatMessage) => void,
 ) => {
-  const source = new EventSource(sseUrl("/sse/chat", { token, order_id: orderId }));
+  const source = createEventSource(sseUrl("/sse/chat", { token, order_id: orderId }));
   const handle = (event: any) => {
     if (!event?.data) return;
     try {

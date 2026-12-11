@@ -39,7 +39,7 @@ import {
   updateMyLocation,
 } from "@/lib/actions/riders.actions";
 import { getErrorMessage, isNotImplemented } from "@/lib/client";
-import { distanceKm, isValidCoord, LatLng, toLatLng } from "@/lib/geo";
+import { isValidCoord, LatLng, toLatLng } from "@/lib/geo";
 import { dropoffOf, pickupOf, riderAccount, riderProfile, serviceOf } from "@/lib/order-helpers";
 import { requestBackgroundPermission, stopBackgroundLocation } from "@/lib/background-location";
 import { artForVehicleType } from "@/lib/vehicles";
@@ -158,12 +158,10 @@ export default function RiderHome() {
       .filter((o) => !o.vehicle_type || !myType || o.vehicle_type === myType)
       // While carrying courier jobs, only stack more courier jobs.
       .filter((o) => !hasJobs || serviceOf(o) === "courier")
-      .sort((a, b) => {
-        const da = distanceKm(myPos, pickupOf(a)) ?? 99;
-        const db = distanceKm(myPos, pickupOf(b)) ?? 99;
-        return da - db;
-      });
-  }, [realtime.orders, online, hasRide, hasJobs, dismissed, profile?.vehicle_type, myPos]);
+      // Arrival order keeps cards from jumping under the rider's finger when
+      // a new request comes in (each card shows its own distance).
+      .sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
+  }, [realtime.orders, online, hasRide, hasJobs, dismissed, profile?.vehicle_type]);
 
   // A customer picked our offer: refresh jobs and show a banner for a few seconds.
   const acceptedId = realtime.acceptedOrderId;

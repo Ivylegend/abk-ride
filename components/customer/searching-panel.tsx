@@ -163,7 +163,7 @@ export const SearchingPanel = ({
             Finding {isRide ? "riders" : "couriers"} near you
           </Text>
           <Text className="mt-1 px-4 text-center font-body text-sm leading-5 text-muted">
-            We’ve sent your request to nearby {product?.title.toLowerCase() ?? "riders"}. Offers
+            We’ve sent your request to nearby {product ? `${product.title.toLowerCase()} riders` : "riders"}. Offers
             show up here as soon as they come in.
           </Text>
         </View>

@@ -1,4 +1,5 @@
 import AuthScaffold from "@/components/auth/auth-scaffold";
+import DemoNote from "@/components/auth/demo-note";
 import Button from "@/components/ui/button";
 import OtpInput from "@/components/ui/otp-input";
 import { forgotPassword, sendOtp, verifyOtp, verifyResetOtp } from "@/lib/actions/auth.actions";
@@ -91,6 +92,7 @@ export default function VerifyScreen() {
           </Text>
         </Pressable>
       </View>
+      <DemoNote>Demo mode: no email is sent. Enter any 6 digits.</DemoNote>
     </AuthScaffold>
   );
 }

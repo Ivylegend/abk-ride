@@ -2,6 +2,8 @@
  * ABK Ride Axios API Client
  */
 
+import { mockAdapter } from "@/lib/mock/adapter";
+import { MOCK_API } from "@/lib/mock/config";
 import { secureStorage } from "@/utils/storage/secure-storage";
 import axios, {
   AxiosError,
@@ -11,7 +13,7 @@ import axios, {
 } from "axios";
 
 export const API_BASE_URL =
-  process.env.EXPO_PUBLIC_API_URL?.replace(/\/$/, "") || "https://api.prumpt.ng";
+  process.env.EXPO_PUBLIC_API_URL?.replace(/\/$/, "") || "http://abkride-api-r9qino-09194e-189-105-50-11.sslip.io";
 
 /** Build an authenticated SSE URL. */
 export const sseUrl = (path: string, params: Record<string, string>) => {
@@ -32,6 +34,8 @@ export const apiClient: AxiosInstance = axios.create({
   headers: {
     "Content-Type": "application/json",
   },
+  // Demo mode: answer every request in-app with simulated data.
+  ...(MOCK_API ? { adapter: mockAdapter } : {}),
 });
 
 // ============================

@@ -2,6 +2,17 @@
 
 This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
 
+## ABK Ride backend
+
+The app talks to the FastAPI server in `../abk-ride-backend` (see its README to run it).
+Copy `.env.example` to `.env`:
+
+- `EXPO_PUBLIC_USE_MOCK_API=false` with `EXPO_PUBLIC_API_URL` pointing at the server uses
+  the real API.
+- `EXPO_PUBLIC_USE_MOCK_API=true` runs entirely on the built-in mock API.
+
+Local test accounts are listed in the backend README.
+
 ## Get started
 
 1. Install dependencies

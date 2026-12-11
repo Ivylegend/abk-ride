@@ -4,6 +4,8 @@
  * map falls back to a straight dashed line and haversine estimates.
  */
 import { LatLng } from "./geo";
+import { MOCK_API } from "./mock/config";
+import { mockPath, pathKm } from "./mock/routes";
 
 const KEY = process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY;
 
@@ -52,6 +54,12 @@ export async function fetchRoute(
   destination: LatLng,
   mode: "driving" | "two_wheeler" = "driving",
 ): Promise<RouteResult | null> {
+  // Demo mode: road-like paths that the simulated riders actually follow.
+  if (MOCK_API) {
+    const coordinates = mockPath(origin, destination);
+    const distanceKm = pathKm(coordinates);
+    return { coordinates, distanceKm, durationMin: Math.max(1, Math.round((distanceKm / 26) * 60)) };
+  }
   if (!KEY) return null;
   const k = `${mode}:${keyFor(origin, destination)}`;
   if (cache.has(k)) return cache.get(k) ?? null;

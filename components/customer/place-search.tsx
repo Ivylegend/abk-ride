@@ -3,7 +3,9 @@ import { useAdaptiveLayout } from "@/hooks/use-adaptive-layout";
 import { Place, useBookingStore } from "@/store/use-booking-store";
 import { Ionicons } from "@expo/vector-icons";
 import * as Location from "expo-location";
-import React, { useEffect, useRef, useState } from "react";
+import { LatLng } from "@/lib/geo";
+import { searchMockPlaces } from "@/lib/mock/places";
+import React, { useEffect, useImperativeHandle, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -12,17 +14,74 @@ import {
   Pressable,
   ScrollView,
   Text,
+  TextInput,
+  type TextInputInstance,
   View,
 } from "react-native";
 import {
   GooglePlacesAutocomplete,
   GooglePlacesAutocompleteRef,
 } from "react-native-google-places-autocomplete";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 
 const GOOGLE_MAPS_API_KEY = process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY;
 
 type Field = "pickup" | "dropoff";
+
+/** Without a Google key, search runs over demo places around the user. */
+const DEMO_SEARCH = !GOOGLE_MAPS_API_KEY;
+const FALLBACK_CENTER: LatLng = { latitude: 6.5244, longitude: 3.3792 };
+
+/** Plain input exposing the bits of the Google input's ref we use. */
+function DemoPlaceInput({
+  ref,
+  placeholder,
+  active,
+  onFocus,
+  onQuery,
+}: {
+  ref: React.Ref<GooglePlacesAutocompleteRef>;
+  placeholder: string;
+  active: boolean;
+  onFocus: () => void;
+  onQuery: (q: string) => void;
+}) {
+  const input = useRef<TextInputInstance>(null);
+  const [text, setText] = useState("");
+  useImperativeHandle(
+    ref,
+    () =>
+      ({
+        setAddressText: (t: string) => setText(t),
+        getAddressText: () => text,
+        focus: () => input.current?.focus(),
+        blur: () => input.current?.blur(),
+        clear: () => setText(""),
+        isFocused: () => !!input.current?.isFocused(),
+      }) as unknown as GooglePlacesAutocompleteRef,
+    [text],
+  );
+  return (
+    <TextInput
+      ref={input}
+      value={text}
+      placeholder={placeholder}
+      placeholderTextColor={palette.subtle}
+      onChangeText={(t) => {
+        setText(t);
+        onQuery(t);
+      }}
+      onFocus={() => {
+        onFocus();
+        onQuery("");
+      }}
+      selectTextOnFocus
+      clearButtonMode="while-editing"
+      returnKeyType="search"
+      style={inputStyles(active).textInput}
+    />
+  );
+}
 
 interface PlaceSearchProps {
   visible: boolean;
@@ -77,12 +136,21 @@ const PlaceSearch = ({ visible, initialField, onClose, onDone }: PlaceSearchProp
   const [locating, setLocating] = useState(false);
   const pickupRef = useRef<GooglePlacesAutocompleteRef>(null);
   const dropoffRef = useRef<GooglePlacesAutocompleteRef>(null);
+  const [query, setQuery] = useState("");
+  const [center, setCenter] = useState<LatLng>(FALLBACK_CENTER);
 
   const [wasVisible, setWasVisible] = useState(visible);
   if (visible !== wasVisible) {
     setWasVisible(visible);
     if (visible) setActive(initialField);
   }
+
+  useEffect(() => {
+    if (!visible || !DEMO_SEARCH) return;
+    Location.getLastKnownPositionAsync()
+      .then((p) => p && setCenter({ latitude: p.coords.latitude, longitude: p.coords.longitude }))
+      .catch(() => {});
+  }, [visible]);
 
   useEffect(() => {
     if (!visible) return;
@@ -147,18 +215,28 @@ const PlaceSearch = ({ visible, initialField, onClose, onDone }: PlaceSearchProp
     }
   };
 
-  const placesInput = (field: Field) => (
+  const placeholderFor = (field: Field) =>
+    field === "pickup"
+      ? serviceType === "ride"
+        ? "Pickup location"
+        : "Where should we collect it?"
+      : serviceType === "ride"
+        ? "Where to?"
+        : "Where is it going?";
+
+  const placesInput = (field: Field) =>
+    DEMO_SEARCH ? (
+      <DemoPlaceInput
+        ref={field === "pickup" ? pickupRef : dropoffRef}
+        placeholder={placeholderFor(field)}
+        active={active === field}
+        onFocus={() => setActive(field)}
+        onQuery={setQuery}
+      />
+    ) : (
     <GooglePlacesAutocomplete
       ref={field === "pickup" ? pickupRef : dropoffRef}
-      placeholder={
-        field === "pickup"
-          ? serviceType === "ride"
-            ? "Pickup location"
-            : "Where should we collect it?"
-          : serviceType === "ride"
-            ? "Where to?"
-            : "Where is it going?"
-      }
+      placeholder={placeholderFor(field)}
       fetchDetails
       minLength={2}
       debounce={250}
@@ -181,8 +259,12 @@ const PlaceSearch = ({ visible, initialField, onClose, onDone }: PlaceSearchProp
     />
   );
 
+  const suggestions = DEMO_SEARCH ? searchMockPlaces(center, query) : [];
+
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose} presentationStyle="fullScreen">
+      {/* Modals render outside the app root, so they need their own provider for insets. */}
+      <SafeAreaProvider>
       <SafeAreaView className="flex-1 bg-surface" edges={["top", "bottom"]}>
         <View style={{ width: "100%", maxWidth: contentMaxWidth, alignSelf: "center", flex: 1 }}>
           <View className="flex-row items-center px-5 pb-3 pt-2">
@@ -217,6 +299,35 @@ const PlaceSearch = ({ visible, initialField, onClose, onDone }: PlaceSearchProp
           </View>
 
           <ScrollView className="mt-3 flex-1" keyboardShouldPersistTaps="handled">
+            {DEMO_SEARCH && (
+              <>
+                <Text className="mx-5 mb-1 mt-2 font-body-bold text-xs uppercase tracking-[1.2px] text-subtle">
+                  {query ? "Results" : "Popular places"}
+                </Text>
+                {suggestions.map((p) => (
+                  <Pressable
+                    key={p.id}
+                    onPress={() => commit(active, { address: p.address, coordinate: p.coordinate })}
+                    className="mx-5 flex-row items-center border-b border-line py-3.5"
+                  >
+                    <View className="mr-3.5 h-10 w-10 items-center justify-center rounded-full bg-canvas">
+                      <Ionicons name="location-outline" size={18} color={palette.ink} />
+                    </View>
+                    <View className="flex-1">
+                      <Text numberOfLines={1} className="font-body-semibold text-[15px] text-ink">
+                        {p.name}
+                      </Text>
+                      <Text numberOfLines={1} className="font-body text-xs text-muted">
+                        {p.address.split(", ").slice(1).join(", ")}
+                      </Text>
+                    </View>
+                  </Pressable>
+                ))}
+                {query.length > 0 && suggestions.length === 0 && (
+                  <Text className="mx-5 py-4 font-body text-sm text-muted">No demo places match “{query}”.</Text>
+                )}
+              </>
+            )}
             <Pressable
               onPress={useCurrentLocation}
               disabled={locating}
@@ -265,18 +376,15 @@ const PlaceSearch = ({ visible, initialField, onClose, onDone }: PlaceSearchProp
               </Pressable>
             ))}
 
-            {!GOOGLE_MAPS_API_KEY && (
-              <View className="mx-5 mt-6 rounded-[18px] bg-amber-soft p-4">
-                <Text className="font-body-bold text-sm text-ink">Address search is off</Text>
-                <Text className="mt-1 font-body text-xs leading-5 text-muted">
-                  Set EXPO_PUBLIC_GOOGLE_MAPS_API_KEY in your .env to enable place search. You
-                  can still use your current location.
-                </Text>
-              </View>
+            {DEMO_SEARCH && (
+              <Text className="mx-5 mt-5 font-body text-xs leading-5 text-subtle">
+                Demo places around you. Add EXPO_PUBLIC_GOOGLE_MAPS_API_KEY to .env for real address search.
+              </Text>
             )}
           </ScrollView>
         </View>
       </SafeAreaView>
+      </SafeAreaProvider>
     </Modal>
   );
 };

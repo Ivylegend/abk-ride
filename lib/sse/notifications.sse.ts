@@ -1,5 +1,6 @@
 import { sseUrl } from "../client";
-import EventSource from "react-native-sse";
+import type EventSource from "react-native-sse";
+import { createEventSource } from "@/lib/mock/event-source";
 import { NotificationFull } from "../actions/notifications.actions";
 
 // SSE endpoint for real-time notifications.
@@ -26,7 +27,7 @@ export const connectNotificationsSSE = (
 ) => {
   const url = sseUrl("/sse/notifications", { token });
 
-  eventSource = new EventSource(url);
+  eventSource = createEventSource(url);
 
   eventSource.addEventListener("open" as any, () => {
     console.log("Notifications SSE: Connection opened");

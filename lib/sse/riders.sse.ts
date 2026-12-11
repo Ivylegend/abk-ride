@@ -1,4 +1,4 @@
-import EventSource from "react-native-sse";
+import { createEventSource } from "@/lib/mock/event-source";
 import { sseUrl } from "../client";
 import { RiderRead } from "../actions/riders.actions";
 
@@ -16,7 +16,7 @@ export const subscribeRiderLocation = (
   orderId: string,
   onRiderUpdate: (rider: RiderRead) => void,
 ) => {
-  const source = new EventSource(sseUrl("/sse/rider_location", { token, order_id: orderId }));
+  const source = createEventSource(sseUrl("/sse/rider_location", { token, order_id: orderId }));
 
   const handle = (event: any) => {
     if (!event?.data) return;

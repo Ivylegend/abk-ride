@@ -53,9 +53,9 @@ function BankForm({ initialBank, initialAccount }: { initialBank: string; initia
   };
 
   return (
-    <Container contentContainerClassName="px-0" footer={<Button title="Save payout account" onPress={save} isLoading={loading} />}>
+    <Container flush footer={<Button title="Save payout account" onPress={save} isLoading={loading} />}>
       <ScreenHeader title="Payout account" subtitle="Where your earnings are paid" />
-      <View className="px-6 pt-2">
+      <View className="px-5 pt-2">
         <Select label="Bank" icon="business-outline" placeholder="Select your bank" options={BANK_OPTIONS} value={bankCode} onSelect={setBankCode} searchable />
         <Input
           label="Account number"

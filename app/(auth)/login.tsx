@@ -1,4 +1,5 @@
 import AuthScaffold from "@/components/auth/auth-scaffold";
+import DemoNote from "@/components/auth/demo-note";
 import Button from "@/components/ui/button";
 import Input from "@/components/ui/input";
 import { login, sendOtp } from "@/lib/actions/auth.actions";
@@ -108,6 +109,10 @@ export default function LoginScreen() {
       >
         <Text className="font-body-bold text-sm text-ink">Forgot password?</Text>
       </Pressable>
+      <DemoNote>
+        Demo mode: any valid email and password signs you in. Use an email with “rider” in it (e.g.
+        rider@abk.ng) for a ready-to-go driver account.
+      </DemoNote>
     </AuthScaffold>
   );
 }

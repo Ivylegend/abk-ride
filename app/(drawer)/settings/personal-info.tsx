@@ -64,9 +64,9 @@ export default function PersonalInfoScreen() {
   };
 
   return (
-    <Container contentContainerClassName="px-0" footer={<Button title="Save changes" onPress={save} isLoading={loading} />}>
+    <Container flush footer={<Button title="Save changes" onPress={save} isLoading={loading} />}>
       <ScreenHeader title="Personal information" />
-      <View className="px-6">
+      <View className="px-5">
         <View className="mb-6 mt-2 items-center">
           <Pressable onPress={changePhoto} accessibilityLabel="Change profile photo">
             <Avatar uri={user?.image?.url} name={fullName(user)} size={96} />

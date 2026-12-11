@@ -52,11 +52,11 @@ export default function ReportScreen() {
   return (
     <Container
       background="canvas"
-      contentContainerClassName="px-0"
+      flush
       footer={<Button title="Send report" onPress={submit} isLoading={isLoading} />}
     >
       <ScreenHeader leading={orderId ? "back" : "menu"} title="Help & report" subtitle="We usually reply within a few hours." large />
-      <View className="px-5">
+      <View className="px-5 pt-4">
         {topic === "safety" && (
           <Pressable onPress={() => Linking.openURL("tel:112")} className="mb-4 flex-row items-center rounded-2xl bg-danger p-4">
             <Ionicons name="alert-circle" size={22} color="#fff" />

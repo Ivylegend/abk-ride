@@ -1,4 +1,5 @@
 import AuthScaffold from "@/components/auth/auth-scaffold";
+import RolePicker from "@/components/auth/role-picker";
 import Button from "@/components/ui/button";
 import Input from "@/components/ui/input";
 import Select from "@/components/ui/select";
@@ -55,6 +56,8 @@ const strength = (p: string) =>
 export default function RegisterScreen() {
   const router = useRouter();
   const intendedRole = useUserType((s) => s.intendedRole);
+  const setIntendedRole = useUserType((s) => s.setIntendedRole);
+  const role = intendedRole ?? "customer";
   const [form, setForm] = useState({
     first_name: "",
     last_name: "",
@@ -128,6 +131,8 @@ export default function RegisterScreen() {
         </View>
       }
     >
+      <Text className="mb-2 font-body-semibold text-sm text-ink-2">I want to</Text>
+      <RolePicker value={role} onChange={setIntendedRole} />
       <View className="flex-row">
         <View className="mr-3 flex-1">
           <Input label="First name" placeholder="Ada" value={form.first_name} onChangeText={set("first_name")} error={errors.first_name} autoComplete="given-name" textContentType="givenName" />

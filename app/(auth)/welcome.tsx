@@ -47,8 +47,9 @@ export default function WelcomeScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { width, contentMaxWidth } = useAdaptiveLayout();
-  const pageWidth = Math.min(width, contentMaxWidth + 48);
+  const pageWidth = width;
   const [index, setIndex] = useState(0);
+  const [pagerHeight, setPagerHeight] = useState(0);
   const scroller = useRef<ScrollViewInstance>(null);
   const { setIntendedRole, setHasSeenWelcome, setUserType } = useUserType();
 
@@ -82,26 +83,32 @@ export default function WelcomeScreen() {
         </Pressable>
       </View>
 
-      <View className="flex-1 items-center">
+      <View className="flex-1" onLayout={(e) => setPagerHeight(e.nativeEvent.layout.height)}>
+        {pagerHeight > 0 && (
         <ScrollView
           ref={scroller}
           horizontal
           pagingEnabled
           showsHorizontalScrollIndicator={false}
           onMomentumScrollEnd={onScroll}
-          style={{ width: pageWidth, flexGrow: 0 }}
-          className="flex-1"
+          scrollEventThrottle={16}
+          style={{ width, height: pagerHeight }}
+          contentContainerStyle={{ height: pagerHeight }}
         >
           {SLIDES.map((s) => (
-            <View key={s.eyebrow} style={{ width: pageWidth }} className="flex-1 justify-end px-6 pb-6">
-              <View className="mb-10 flex-1 items-center justify-center">
+            <View
+              key={s.eyebrow}
+              style={{ width, height: pagerHeight, paddingHorizontal: Math.max(24, (width - contentMaxWidth) / 2) }}
+              className="justify-end pb-6"
+            >
+              <View className="mb-8 flex-1 items-center justify-center">
                 <View
                   style={{ backgroundColor: "rgba(200,241,105,0.08)" }}
                   className="h-[260px] w-[260px] items-center justify-center rounded-full"
                 >
                   <View
                     style={{ backgroundColor: "rgba(200,241,105,0.1)" }}
-                    className="h-[190px] w-[190px] items-center justify-center rounded-full"
+                    className="h-[190px] w-[190px] rounded-full"
                   />
                   <View className="absolute flex-row items-end">
                     {s.art.map((a, i) => (
@@ -133,6 +140,7 @@ export default function WelcomeScreen() {
             </View>
           ))}
         </ScrollView>
+        )}
       </View>
 
       <Animated.View

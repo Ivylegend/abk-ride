@@ -37,9 +37,9 @@ export default function ChangePasswordScreen() {
   };
 
   return (
-    <Container contentContainerClassName="px-0" footer={<Button title="Update password" onPress={submit} isLoading={loading} />}>
+    <Container flush footer={<Button title="Update password" onPress={submit} isLoading={loading} />}>
       <ScreenHeader title="Change password" />
-      <View className="px-6 pt-2">
+      <View className="px-5 pt-2">
         <Input label="Current password" icon="lock-closed-outline" value={oldPassword} onChangeText={setOldPassword} error={errors.old} isPassword autoComplete="current-password" />
         <Input label="New password" icon="key-outline" value={newPassword} onChangeText={setNewPassword} error={errors.new} isPassword autoComplete="new-password" textContentType="newPassword" />
         <Input label="Confirm new password" icon="key-outline" value={confirmPassword} onChangeText={setConfirmPassword} error={errors.confirm} isPassword autoComplete="new-password" textContentType="newPassword" />

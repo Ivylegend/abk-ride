@@ -375,7 +375,7 @@ export default function CustomerHome() {
   const toPickupKm = distanceKm(riderPos, orderPickup);
   const phase: TripPhase = onTrip
     ? "on_trip"
-    : toPickupKm != null && toPickupKm < ARRIVED_KM
+    : order?.status === "accepted" || (toPickupKm != null && toPickupKm < ARRIVED_KM)
       ? "arrived"
       : "approaching";
 

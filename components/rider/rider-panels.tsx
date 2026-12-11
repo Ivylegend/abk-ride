@@ -340,7 +340,7 @@ export function JobCard({
       : "Delivering package"
     : arrived || atStop
       ? isRide
-        ? "Waiting for rider to board"
+        ? "Waiting for passenger to board"
         : "At pickup"
       : "Heading to pickup";
 
@@ -423,7 +423,7 @@ export function JobCard({
             />
           ) : arrived || atStop ? (
             <SlideToConfirm
-              title="Rider on board. Start trip"
+              title="Passenger on board. Start trip"
               isLoading={busyKey === `start-${order.id}`}
               onConfirm={onStartRide}
             />

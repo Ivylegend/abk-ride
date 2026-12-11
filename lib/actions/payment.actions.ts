@@ -1,23 +1,11 @@
-import axios from "axios";
+import { MOCK_API } from "@/lib/mock/config";
+import { useAuthStore } from "@/store/auth-store";
+import { apiClient } from "../client";
 
 /**
- * SECURITY: a Paystack *secret* key must never ship inside a mobile app —
- * anyone can extract it from the bundle. This used to be hard-coded here.
- * It now comes from the environment so it is out of source control, but the
- * real fix is a backend route (e.g. GET /api/v1/payments/resolve-account)
- * that calls Paystack server-side. Swap `resolveBankAccount` to call that
- * route as soon as it exists, then remove the env var.
+ * Bank account name lookup. The backend calls Paystack with its secret key
+ * (GET /api/v1/payments/resolve-account), so no secret ships in the app.
  */
-const PAYSTACK_SECRET_KEY = process.env.EXPO_PUBLIC_PAYSTACK_SECRET_KEY;
-
-const paystackClient = axios.create({
-  baseURL: "https://api.paystack.co",
-  headers: {
-    Authorization: `Bearer ${PAYSTACK_SECRET_KEY ?? ""}`,
-    "Content-Type": "application/json",
-  },
-});
-
 export interface BankResolveResponse {
   status: boolean;
   message: string;
@@ -32,12 +20,15 @@ export const resolveBankAccount = async (
   accountNumber: string,
   bankCode: string,
 ): Promise<BankResolveResponse> => {
-  if (!PAYSTACK_SECRET_KEY) {
-    throw new Error(
-      "Account name lookup is not configured. Add EXPO_PUBLIC_PAYSTACK_SECRET_KEY to .env (test only) or wire up the backend resolve endpoint.",
-    );
+  if (MOCK_API) {
+    // Demo: any 10-digit number resolves to the signed-in user's name.
+    await new Promise((r) => setTimeout(r, 700));
+    if (!/^\d{10}$/.test(accountNumber)) throw new Error("Enter a valid 10-digit account number");
+    const u = useAuthStore.getState().user;
+    const name = `${u?.first_name ?? "ABK"} ${u?.last_name ?? "Rider"}`.toUpperCase();
+    return { status: true, message: "Account number resolved", data: { account_number: accountNumber, account_name: name, bank_id: Number(bankCode) || 1 } };
   }
-  const response = await paystackClient.get<BankResolveResponse>("/bank/resolve", {
+  const response = await apiClient.get<BankResolveResponse>("/api/v1/payments/resolve-account", {
     params: { account_number: accountNumber, bank_code: bankCode },
   });
   return response.data;

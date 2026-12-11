@@ -8,7 +8,7 @@ import React, {
   useImperativeHandle,
   useRef,
 } from "react";
-import { Platform, StyleSheet } from "react-native";
+import { Platform, StyleSheet, useWindowDimensions } from "react-native";
 import MapView, {
   EdgePadding,
   MapViewProps,
@@ -77,7 +77,15 @@ const AppMap = forwardRef<AppMapHandle, AppMapProps>(function AppMap(
 ) {
   const mapRef = useRef<MapView>(null);
   const lastGestureAt = useRef(0);
-  const padding = { ...DEFAULT_PADDING, ...edgePadding };
+  const { height: windowHeight } = useWindowDimensions();
+  const requested = { ...DEFAULT_PADDING, ...edgePadding };
+  // A tall bottom sheet can leave almost no visible map, which makes fits zoom
+  // out to the whole region. Always keep at least ~30% of the height to frame in.
+  const maxVertical = windowHeight * 0.7;
+  const padding =
+    requested.top + requested.bottom > maxVertical
+      ? { ...requested, bottom: Math.max(40, maxVertical - requested.top) }
+      : requested;
 
   const allPoints = useCallback((): LatLng[] => {
     const pts: LatLng[] = [];
@@ -126,7 +134,11 @@ const AppMap = forwardRef<AppMapHandle, AppMapProps>(function AppMap(
   useEffect(() => {
     if (!followed || !mapRef.current) return;
     if (Date.now() - lastGestureAt.current < FOLLOW_PAUSE_MS) return;
-    mapRef.current.animateCamera({ center: followed.coordinate }, { duration: 1800 });
+    // Keep the vehicle and its stops framed in the area above the sheet
+    // (centering alone would hide the vehicle behind the bottom sheet).
+    const pts = allPoints();
+    if (pts.length > 1) mapRef.current.fitToCoordinates(pts, { edgePadding: padding, animated: true });
+    else mapRef.current.animateCamera({ center: followed.coordinate }, { duration: 1800 });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [followed?.coordinate.latitude, followed?.coordinate.longitude]);
 

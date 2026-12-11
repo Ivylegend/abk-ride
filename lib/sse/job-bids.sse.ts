@@ -1,5 +1,6 @@
 import { sseUrl } from "../client";
-import EventSource from "react-native-sse";
+import type EventSource from "react-native-sse";
+import { createEventSource } from "@/lib/mock/event-source";
 import { JobBidResponse } from "../actions/job-bids.actions";
 import { OrderRead } from "../actions/orders.actions";
 
@@ -15,7 +16,7 @@ export const connectJobBidsSSE = (
 ) => {
   const url = sseUrl("/sse/job_bids", { token });
 
-  jobBidEventSource = new EventSource(url);
+  jobBidEventSource = createEventSource(url);
 
   jobBidEventSource.addEventListener("open" as any, () => {
     console.log("Job bids SSE: Connection opened");

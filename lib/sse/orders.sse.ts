@@ -1,5 +1,6 @@
 import { sseUrl } from "../client";
-import EventSource from "react-native-sse";
+import type EventSource from "react-native-sse";
+import { createEventSource } from "@/lib/mock/event-source";
 import { OrderRead } from "../actions/orders.actions";
 
 let orderEventSource: EventSource | null = null;
@@ -13,7 +14,7 @@ export const connectOrdersSSE = (
 ) => {
   const url = sseUrl("/sse/orders", { token });
 
-  orderEventSource = new EventSource(url);
+  orderEventSource = createEventSource(url);
 
   orderEventSource.addEventListener("open", () => {
     console.log("Orders SSE: Connection established");
